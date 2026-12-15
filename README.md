@@ -97,6 +97,19 @@ To show the light banner to readers using GitHub's light theme, and the dark one
 </picture>
 ```
 
+## Screenshots
+
+PNG renders of the generated banner (demo profile "Sam Rivera", 1800x480), taken from the SVG files in `docs/img/`
+with the animation paused at a given second. The real banner is an animated SVG: the headline types itself in a loop.
+
+| Moment / scene | Image |
+|---|---|
+| Dark theme, 3 s: headline "Cat person" | ![Dark theme, headline Cat person](docs/screenshots/banner-default-dark-headline-1.png) |
+| Dark theme, 10 s: headline "Developer" | ![Dark theme, headline Developer](docs/screenshots/banner-default-dark-headline-2.png) |
+| Light theme | ![Light theme](docs/screenshots/banner-default-light.png) |
+| Christmas scene (automatic on the day) | ![Christmas scene](docs/screenshots/banner-scene-christmas.png) |
+| Halloween scene (automatic on the day) | ![Halloween scene](docs/screenshots/banner-scene-halloween.png) |
+
 ## Options (short)
 
 | Option | Default | Example |
