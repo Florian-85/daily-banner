@@ -1,0 +1,14 @@
+{
+  "id": "bats",
+  "scene": "halloween",
+  "name": "Bats",
+  "author": "florian-85",
+  "tags": ["scary"],
+  "requires": ["name.initial"],
+  "seed": 1,
+  "text": { "mode": "prefix", "phrases": { "en": ["Happy Halloween!"], "fr": ["Joyeux Halloween !"] } },
+  "layers": [
+    { "type": "glow", "target": "name.initial", "color": { "dark": "#FF8A1F", "light": "#C2410C" } },
+    { "type": "particles", "kind": "bats" }
+  ]
+}

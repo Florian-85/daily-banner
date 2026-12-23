@@ -319,6 +319,14 @@ pull request: character set = Basic Latin, Latin-1, Latin Extended-A and common 
 uncovered characters fall back to the viewer's fonts. The fonts are rebuilt with `scripts/build-fonts.cjs` (a
 dependency-free TrueType reader), which also writes the embeddable subsets.
 
+## Status of the scene variants (2026-12-23)
+
+The six built-in scenes are data: `packs/<pack>/scenes/<scene>/variants/<variant>.json`, read by `src/lib/variants.cjs`.
+The output is unchanged. Layer types so far: `attach` (assets `santa-hat`, `snow-cap`, `snorkel`), `particles` (`snow`,
+`bats`, `confetti`, `digits`), `overlay` (`water`), `glow` and `motion` (`fall`) on `name.initial`. The drawings themselves
+are still code (`src/lib/layers.cjs`). Not there yet: SVG assets in the catalogue, `scene.json` (date rules stay in
+`pack.json`), several variants of one scene and their selection policy, the JSON schema, the sanitizer and CI previews.
+
 ## Open questions
 
 1. **Asset versions**: how a pack is versioned and what happens to a variant when an asset it uses is deprecated.

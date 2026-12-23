@@ -1,0 +1,97 @@
+"use strict";
+// Loads the scene variants of the packs. A variant is data: a list of layers of known types, never code and
+// never coordinates (see docs/design-anchors-variants.md). Anything unknown is refused, with the file name.
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { ASSETS, PARTICLES, OVERLAYS, NAME_EFFECTS } = require("./layers.cjs");
+
+const PACKS_DIR = path.join(__dirname, "..", "..", "packs");
+const SLUG = /^[a-z][a-z0-9-]{0,40}$/;
+const COLOR = /^#[0-9A-Fa-f]{6}$/;
+const KEYS = ["id", "scene", "name", "author", "tags", "requires", "seed", "text", "layers"];
+
+const has = (table, key) => typeof key === "string" && Object.hasOwn(table, key);
+const isObject = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const strings = (value, pattern) => Array.isArray(value) && value.every(item => typeof item === "string" && pattern.test(item));
+
+function only(object, keys, fail, what) {
+  for (const key of Object.keys(object)) if (!keys.includes(key)) fail(`unknown option "${key}" in ${what}.`);
+}
+
+// Adds one layer to the groups that banner.cjs draws: behind, name effect, onName, onMascot, overlay.
+function addLayer(out, layer, fail) {
+  if (!isObject(layer)) fail("a layer must be an object.");
+  if (layer.type === "particles") {
+    only(layer, ["type", "kind"], fail, "a particles layer");
+    if (!has(PARTICLES, layer.kind)) fail(`unknown particles ${JSON.stringify(layer.kind)}.`);
+    const { draw, group } = PARTICLES[layer.kind];
+    out[group].push(draw);
+  } else if (layer.type === "overlay") {
+    only(layer, ["type", "kind"], fail, "an overlay layer");
+    if (!has(OVERLAYS, layer.kind)) fail(`unknown overlay ${JSON.stringify(layer.kind)}.`);
+    out.overlay.push(OVERLAYS[layer.kind]);
+  } else if (layer.type === "attach") {
+    only(layer, ["type", "asset", "target"], fail, "an attach layer");
+    if (!has(ASSETS, layer.asset)) fail(`unknown asset ${JSON.stringify(layer.asset)}.`);
+    const { draw, target } = ASSETS[layer.asset];
+    if (layer.target !== target) fail(`asset "${layer.asset}" attaches to "${target}" only.`);
+    out[target.startsWith("name.") ? "onName" : "onMascot"].push(draw);
+  } else if (has(NAME_EFFECTS, layer.type)) {
+    const effect = NAME_EFFECTS[layer.type];
+    only(layer, ["type", "target", ...effect.keys], fail, `a ${layer.type} layer`);
+    if (layer.target !== "name.initial") fail(`a ${layer.type} layer targets "name.initial" only.`);
+    if (out.nameEffect) fail("only one effect on the letter.");
+    if (layer.type === "motion" && layer.kind !== "fall") fail(`unknown motion ${JSON.stringify(layer.kind)}.`);
+    if (layer.type === "glow" && !(isObject(layer.color) && COLOR.test(layer.color.dark) && COLOR.test(layer.color.light))) {
+      fail('"color" needs a "dark" and a "light" colour written #RRGGBB.');
+    }
+    out.nameEffect = layer.type === "motion" ? { type: "fall" } : { type: "glow", color: { ...layer.color } };
+  } else fail(`unknown layer type ${JSON.stringify(layer.type)}.`);
+}
+
+function readVariant(file, scene) {
+  const fail = message => { throw new Error(`Scene variant ${file}: ${message}`); };
+  let variant;
+  try {
+    variant = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
+  } catch (error) {
+    fail(error.message);
+  }
+  if (!isObject(variant)) fail("must be a JSON object.");
+  only(variant, KEYS, fail, "the variant");
+  if (!SLUG.test(variant.id ?? "") || variant.id !== path.basename(file, ".json")) fail('"id" must be the name of the file.');
+  if (variant.scene !== scene) fail('"scene" must be the name of its folder.');
+  if (typeof variant.name !== "string" || typeof variant.author !== "string") fail('"name" and "author" are required.');
+  if (!strings(variant.tags, SLUG)) fail('"tags" must be a list of words.');
+  if (!strings(variant.requires, /^(name|mascot)\.[a-z][a-z0-9-]*$/)) fail('"requires" must be a list of anchors.');
+  if (!Number.isInteger(variant.seed)) fail('"seed" must be a whole number.');
+  const { mode, phrases } = variant.text ?? {};
+  if (!["prefix", "replace"].includes(mode) || !isObject(phrases) || !Object.values(phrases).every(list => strings(list, /^[^\p{Cc}]{1,48}$/u))) {
+    fail('"text" needs a "mode" ("prefix" or "replace") and "phrases" per language.');
+  }
+  if (!Array.isArray(variant.layers) || !variant.layers.length) fail('"layers" must be a non-empty list.');
+  const out = { tags: variant.tags, requires: variant.requires, mode, seed: variant.seed, phrases, behind: [], onName: [], onMascot: [], overlay: [] };
+  for (const layer of variant.layers) addLayer(out, layer, fail);
+  return out;
+}
+
+const folders = directory => (fs.existsSync(directory) ? fs.readdirSync(directory, { withFileTypes: true }) : [])
+  .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
+
+// { sceneId: definition }, in a stable order (pack, then scene).
+function loadScenes(packsDir = PACKS_DIR) {
+  const scenes = {};
+  for (const pack of folders(packsDir)) {
+    const root = path.join(packsDir, pack, "scenes");
+    for (const scene of folders(root)) {
+      const directory = path.join(root, scene, "variants");
+      const files = fs.readdirSync(directory).filter(name => name.endsWith(".json")).sort();
+      if (files.length !== 1 || Object.hasOwn(scenes, scene)) throw new Error(`Scene "${scene}" must have exactly one variant for now (${directory}).`);
+      scenes[scene] = readVariant(path.join(directory, files[0]), scene);
+    }
+  }
+  return scenes;
+}
+
+module.exports = { loadScenes };
