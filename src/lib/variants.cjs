@@ -4,6 +4,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { LANGUAGES } = require("./config.cjs");
 const { ASSETS, PARTICLES, OVERLAYS, NAME_EFFECTS } = require("./layers.cjs");
 
 const PACKS_DIR = path.join(__dirname, "..", "..", "packs");
@@ -43,8 +44,9 @@ function addLayer(out, layer, fail) {
     if (layer.target !== "name.initial") fail(`a ${layer.type} layer targets "name.initial" only.`);
     if (out.nameEffect) fail("only one effect on the letter.");
     if (layer.type === "motion" && layer.kind !== "fall") fail(`unknown motion ${JSON.stringify(layer.kind)}.`);
-    if (layer.type === "glow" && !(isObject(layer.color) && COLOR.test(layer.color.dark) && COLOR.test(layer.color.light))) {
-      fail('"color" needs a "dark" and a "light" colour written #RRGGBB.');
+    if (layer.type === "glow") {
+      if (!(isObject(layer.color) && COLOR.test(layer.color.dark) && COLOR.test(layer.color.light))) fail('"color" needs a "dark" and a "light" colour written #RRGGBB.');
+      only(layer.color, ["dark", "light"], fail, '"color"');
     }
     out.nameEffect = layer.type === "motion" ? { type: "fall" } : { type: "glow", color: { ...layer.color } };
   } else fail(`unknown layer type ${JSON.stringify(layer.type)}.`);
@@ -66,10 +68,14 @@ function readVariant(file, scene) {
   if (!strings(variant.tags, SLUG)) fail('"tags" must be a list of words.');
   if (!strings(variant.requires, /^(name|mascot)\.[a-z][a-z0-9-]*$/)) fail('"requires" must be a list of anchors.');
   if (!Number.isInteger(variant.seed)) fail('"seed" must be a whole number.');
-  const { mode, phrases } = variant.text ?? {};
-  if (!["prefix", "replace"].includes(mode) || !isObject(phrases) || !Object.values(phrases).every(list => strings(list, /^[^\p{Cc}]{1,48}$/u))) {
-    fail('"text" needs a "mode" ("prefix" or "replace") and "phrases" per language.');
+  if (!isObject(variant.text)) fail('"text" must be an object.');
+  only(variant.text, ["mode", "phrases"], fail, '"text"');
+  const { mode, phrases } = variant.text;
+  const list = value => strings(value, /^[^\p{Cc}]{1,48}$/u) && value.length > 0;
+  if (!["prefix", "replace"].includes(mode) || !isObject(phrases) || !Object.keys(phrases).length || !Object.values(phrases).every(list)) {
+    fail('"text" needs a "mode" ("prefix" or "replace") and at least one phrase per language.');
   }
+  only(phrases, LANGUAGES, fail, '"phrases"');
   if (!Array.isArray(variant.layers) || !variant.layers.length) fail('"layers" must be a non-empty list.');
   const out = { tags: variant.tags, requires: variant.requires, mode, seed: variant.seed, phrases, behind: [], onName: [], onMascot: [], overlay: [] };
   for (const layer of variant.layers) addLayer(out, layer, fail);

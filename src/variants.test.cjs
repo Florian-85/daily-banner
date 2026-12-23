@@ -52,6 +52,11 @@ test("a broken variant is refused with a message that names the file", () => {
     "colour that is not a colour": { ...valid(), layers: [{ type: "glow", target: "name.initial", color: { dark: "\"/><script>", light: "#000000" } }] },
     "two name effects": { ...valid(), layers: [{ type: "motion", kind: "fall", target: "name.initial" }, { type: "motion", kind: "fall", target: "name.initial" }] },
     "bad phrases": { ...valid(), text: { mode: "prefix", phrases: { en: "Hi" } } },
+    "empty phrase list": { ...valid(), text: { mode: "replace", phrases: { en: [] } } },
+    "no language at all": { ...valid(), text: { mode: "replace", phrases: {} } },
+    "unknown language": { ...valid(), text: { mode: "prefix", phrases: { de: ["Hallo!"] } } },
+    "unknown text option": { ...valid(), text: { ...valid().text, speed: 2 } },
+    "unknown colour option": { ...valid(), layers: [{ type: "glow", target: "name.initial", color: { dark: "#000000", light: "#000000", neon: "#000000" } }] },
     "bad seed": { ...valid(), seed: 1.5 },
   };
   for (const [why, content] of Object.entries(broken)) {
