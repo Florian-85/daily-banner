@@ -57,11 +57,20 @@ test("a broken variant is refused with a message that names the file", () => {
     "unknown language": { ...valid(), text: { mode: "prefix", phrases: { de: ["Hallo!"] } } },
     "unknown text option": { ...valid(), text: { ...valid().text, speed: 2 } },
     "unknown colour option": { ...valid(), layers: [{ type: "glow", target: "name.initial", color: { dark: "#000000", light: "#000000", neon: "#000000" } }] },
+    "colour written as a list": { ...valid(), layers: [{ type: "glow", target: "name.initial", color: { dark: ["#000000"], light: "#000000" } }] },
+    "blank phrase": { ...valid(), text: { mode: "prefix", phrases: { en: ["   "] } } },
+    "phrase with a line separator": { ...valid(), text: { mode: "prefix", phrases: { en: ["a\u2028b"] } } },
     "bad seed": { ...valid(), seed: 1.5 },
   };
   for (const [why, content] of Object.entries(broken)) {
     assert.throws(() => loadScenes(packsWith({ "demo/plain": content })), /plain\.json/, why);
   }
+});
+
+test("a scene folder without variants is refused with a clear message", () => {
+  const root = packsWith({});
+  fs.mkdirSync(path.join(root, "p", "scenes", "demo"), { recursive: true });
+  assert.throws(() => loadScenes(root), /one variant/);
 });
 
 test("two variants of one scene are refused until a selection policy exists", () => {

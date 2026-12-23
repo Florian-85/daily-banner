@@ -45,7 +45,7 @@ function addLayer(out, layer, fail) {
     if (out.nameEffect) fail("only one effect on the letter.");
     if (layer.type === "motion" && layer.kind !== "fall") fail(`unknown motion ${JSON.stringify(layer.kind)}.`);
     if (layer.type === "glow") {
-      if (!(isObject(layer.color) && COLOR.test(layer.color.dark) && COLOR.test(layer.color.light))) fail('"color" needs a "dark" and a "light" colour written #RRGGBB.');
+      if (!(isObject(layer.color) && [layer.color.dark, layer.color.light].every(color => typeof color === "string" && COLOR.test(color)))) fail('"color" needs a "dark" and a "light" colour written #RRGGBB.');
       only(layer.color, ["dark", "light"], fail, '"color"');
     }
     out.nameEffect = layer.type === "motion" ? { type: "fall" } : { type: "glow", color: { ...layer.color } };
@@ -71,7 +71,7 @@ function readVariant(file, scene) {
   if (!isObject(variant.text)) fail('"text" must be an object.');
   only(variant.text, ["mode", "phrases"], fail, '"text"');
   const { mode, phrases } = variant.text;
-  const list = value => strings(value, /^[^\p{Cc}]{1,48}$/u) && value.length > 0;
+  const list = value => strings(value, /^[^\p{Cc}\p{Zl}\p{Zp}]{1,48}$/u) && value.length > 0 && value.every(phrase => phrase.trim());
   if (!["prefix", "replace"].includes(mode) || !isObject(phrases) || !Object.keys(phrases).length || !Object.values(phrases).every(list)) {
     fail('"text" needs a "mode" ("prefix" or "replace") and at least one phrase per language.');
   }
@@ -92,7 +92,7 @@ function loadScenes(packsDir = PACKS_DIR) {
     const root = path.join(packsDir, pack, "scenes");
     for (const scene of folders(root)) {
       const directory = path.join(root, scene, "variants");
-      const files = fs.readdirSync(directory).filter(name => name.endsWith(".json")).sort();
+      const files = fs.existsSync(directory) ? fs.readdirSync(directory).filter(name => name.endsWith(".json")).sort() : [];
       if (files.length !== 1 || Object.hasOwn(scenes, scene)) throw new Error(`Scene "${scene}" must have exactly one variant for now (${directory}).`);
       scenes[scene] = readVariant(path.join(directory, files[0]), scene);
     }
