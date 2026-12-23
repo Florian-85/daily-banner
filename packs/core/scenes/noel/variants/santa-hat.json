@@ -1,0 +1,15 @@
+{
+  "id": "santa-hat",
+  "scene": "noel",
+  "name": "Santa hat",
+  "author": "florian-85",
+  "tags": ["calm","religious-origin"],
+  "requires": ["name.initial"],
+  "seed": 3,
+  "text": { "mode": "prefix", "phrases": { "en": ["Merry Christmas!", "Happy holidays!"], "fr": ["Joyeux Noël !", "Joyeuses fêtes !"] } },
+  "layers": [
+    { "type": "attach", "asset": "santa-hat", "target": "name.initial" },
+    { "type": "attach", "asset": "snow-cap", "target": "mascot.head-top" },
+    { "type": "particles", "kind": "snow" }
+  ]
+}

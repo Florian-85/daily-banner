@@ -12,7 +12,6 @@ const TEXT_X = 50;
 // The typed line stops before the mascot; longer phrases are squeezed to fit instead of leaving the picture.
 const MAX_TEXT_WIDTH = 640;
 const MASCOT = { x: 705, y: 48, scale: 0.8 };
-const HALLOWEEN_ORANGE = { dark: "#FF8A1F", light: "#C2410C" };
 
 function mascotContext(mascot) {
   if (!mascot) return null;
@@ -32,7 +31,7 @@ function nameMarkup(T, layout, effect, dark, textEngine) {
   const tail = [rest, after].filter(Boolean);
   const out = [];
   if (before) out.push(text(before));
-  if (effect === "fall") {
+  if (effect?.type === "fall") {
     const pivot = `${initial.x + initial.width} ${baseline}`;
     const tip = `<animateTransform attributeName="transform" type="rotate" values="0 ${pivot};0 ${pivot};90 ${pivot};82 ${pivot};90 ${pivot};90 ${pivot};0 ${pivot};0 ${pivot}" keyTimes="0;.4;.47;.5;.53;.88;.95;1" dur="12s" repeatCount="indefinite"/>`;
     const roll = `<animateTransform attributeName="transform" type="translate" values="0,0;0,0;${initial.width},0;${initial.width},0;0,0;0,0" keyTimes="0;.47;.55;.9;.97;1" dur="12s" repeatCount="indefinite"/>`;
@@ -43,8 +42,8 @@ function nameMarkup(T, layout, effect, dark, textEngine) {
       '<animateTransform attributeName="transform" type="translate" values="0,14;0,14;0,14;0,-12;0,-16" keyTimes="0;.94;.95;.99;1" dur="12s" repeatCount="indefinite"/></text>');
     return out.join("");
   }
-  if (effect === "glow") {
-    const color = dark ? HALLOWEEN_ORANGE.dark : HALLOWEEN_ORANGE.light;
+  if (effect?.type === "glow") {
+    const color = dark ? effect.color.dark : effect.color.light;
     out.push(`<g opacity=".5" filter="url(#blur)">${text(initial, color)}<animate attributeName="opacity" values=".25;.6;.25" dur="2.4s" repeatCount="indefinite"/></g>`);
     out.push(text(initial, color));
   } else {

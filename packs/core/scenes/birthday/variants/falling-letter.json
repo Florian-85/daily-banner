@@ -1,0 +1,14 @@
+{
+  "id": "falling-letter",
+  "scene": "birthday",
+  "name": "Falling letter",
+  "author": "florian-85",
+  "tags": ["calm"],
+  "requires": ["name.initial"],
+  "seed": 7,
+  "text": { "mode": "prefix", "phrases": { "en": ["Happy birthday!"], "fr": ["Joyeux anniversaire !"] } },
+  "layers": [
+    { "type": "motion", "kind": "fall", "target": "name.initial" },
+    { "type": "particles", "kind": "confetti" }
+  ]
+}

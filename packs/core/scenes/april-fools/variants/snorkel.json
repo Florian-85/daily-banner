@@ -1,0 +1,14 @@
+{
+  "id": "snorkel",
+  "scene": "april-fools",
+  "name": "Snorkel",
+  "author": "florian-85",
+  "tags": ["humor"],
+  "requires": [],
+  "seed": 1,
+  "text": { "mode": "prefix", "phrases": { "en": ["April Fools!"], "fr": ["Poisson d'avril !"] } },
+  "layers": [
+    { "type": "attach", "asset": "snorkel", "target": "mascot.mouth" },
+    { "type": "overlay", "kind": "water" }
+  ]
+}

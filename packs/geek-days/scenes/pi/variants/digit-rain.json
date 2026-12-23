@@ -1,0 +1,13 @@
+{
+  "id": "digit-rain",
+  "scene": "pi",
+  "name": "Digit rain",
+  "author": "florian-85",
+  "tags": ["geek"],
+  "requires": [],
+  "seed": 5,
+  "text": { "mode": "prefix", "phrases": { "en": ["3.14159… Happy Pi Day!"], "fr": ["3,14159… Joyeux jour de Pi !"] } },
+  "layers": [
+    { "type": "particles", "kind": "digits" }
+  ]
+}

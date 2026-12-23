@@ -1,0 +1,13 @@
+{
+  "id": "confetti",
+  "scene": "new-year",
+  "name": "Confetti",
+  "author": "florian-85",
+  "tags": ["calm"],
+  "requires": [],
+  "seed": 7,
+  "text": { "mode": "prefix", "phrases": { "en": ["Happy New Year!"], "fr": ["Bonne année !"] } },
+  "layers": [
+    { "type": "particles", "kind": "confetti" }
+  ]
+}
