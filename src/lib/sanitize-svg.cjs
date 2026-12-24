@@ -5,8 +5,8 @@
 // that contain no quote, "<", "&", ":", "/" or backslash (the one exception is an exact url(#id)).
 
 const LIMITS = { bytes: 8192, elements: 200, animations: 1, depth: 12, listItems: 64 };
-const MIN_STEP_SECONDS = 0.17; // two steps make one flash: at most 3 flashes per second (WCAG 2.3.1)
-const MIN_CYCLE_SECONDS = 0.34;
+// One step can hold one flash (see ANIMATED), and a second touches three steps of 0.5s at most (WCAG 2.3.1).
+const MIN_STEP_SECONDS = 0.5;
 
 class SvgError extends Error {}
 const fail = message => { throw new SvgError(`SVG refused: ${message}`); };
@@ -42,10 +42,12 @@ const PAINTING = {
 const id = whole("[a-z][a-z0-9-]{0,30}");
 const GRADIENT = { id, gradientUnits: oneOf("userSpaceOnUse", "objectBoundingBox"), spreadMethod: oneOf("pad", "reflect", "repeat") };
 // An animation only changes how things look: a moving or growing drawing can flicker at any speed.
-// Each animated value must be one SMIL interpolates evenly: a plain colour (never "none") or an opacity from 0 to 1.
+// Each target is one whose rendered colour moves in a straight line during a step, however shapes are stacked: a
+// colour, or the "opacity" of one element as a whole. Its luminance then dips once at most. "fill-opacity",
+// "stroke-opacity" and "stop-opacity" apply shape by shape and bend that line, so they are not animated.
 const opacity = value => number(value) && Number(value) >= 0 && Number(value) <= 1;
 const plainColor = value => value !== "none" && color(value);
-const ANIMATED = { opacity, "fill-opacity": opacity, "stroke-opacity": opacity, "stop-opacity": opacity, fill: plainColor, stroke: plainColor, "stop-color": plainColor };
+const ANIMATED = { opacity, fill: plainColor, stroke: plainColor, "stop-color": plainColor };
 const TIMING = { dur: time, begin: time, repeatCount: value => value === "indefinite" || /^[1-9]\d{0,3}$/.test(value) };
 const attributeName = value => Object.hasOwn(ANIMATED, value);
 const keyTimes = whole("[0-9.;\\s]+");
@@ -153,7 +155,7 @@ function checkAnimation(node, parent) {
 
   const repeat = attributes.get("repeatCount");
   const dur = attributes.has("dur") ? seconds(attributes.get("dur")) : null;
-  if (dur !== null && dur < MIN_CYCLE_SECONDS) fail(`"dur" must be a time of at least ${MIN_CYCLE_SECONDS}s.`);
+  if (dur !== null && dur < MIN_STEP_SECONDS) fail(`"dur" must be a time of at least ${MIN_STEP_SECONDS}s.`);
   if (name === "set") {
     if (!attributes.has("to") || !check(attributes.get("to"))) fail('<set> needs a "to" value of the right type.');
     if (repeat !== undefined) fail("<set> can not repeat.");

@@ -21,11 +21,15 @@ from the checked tree, ids renamed with a prefix.
 No accepted fragment can flash more than three times per second. The rules refuse rather than compute:
 
 - **One animation in the whole fragment**, so that shifted animations can not add up.
-- It changes appearance only: `opacity`, `fill-opacity`, `stroke-opacity`, `stop-opacity` (values from 0 to 1), `fill`,
-  `stroke`, `stop-color` (plain colours, not `none`). Nothing moves or changes shape: a striped drawing that moves
-  flickers at any speed, so `animateTransform` and `animateMotion` are refused.
-- No step shorter than 0.17 s and no cycle shorter than 0.34 s. More than two `values` must end where they start,
-  written the same way (`1` and `1.0` differ). `repeatCount` is a whole number or `indefinite`.
+- It changes `opacity`, `fill`, `stroke` or `stop-color` (opacity from 0 to 1, plain colours, not `none`). Nothing moves
+  or changes shape: a striped drawing that moves flickers at any speed, so `animateTransform` and `animateMotion` are
+  refused. `fill-opacity`, `stroke-opacity` and `stop-opacity` are refused too: stacked shapes can make them brighten
+  and darken within one step.
+- No step shorter than 0.5 s. More than two `values` must end where they start, written the same way (`1` and `1.0`
+  differ). `repeatCount` is a whole number or `indefinite`.
+
+Why this is enough: during a step the rendered colour moves in a straight line, so its luminance dips once at most, and
+any one second touches three steps at most.
 
 **What this does not cover**: the limit holds for one fragment. A banner that holds several fragments, or a fragment next
 to the banner's own animations, can still add up: the engine has to settle that before it accepts such SVG. Nothing

@@ -12,10 +12,10 @@ test("shapes, groups, gradients and slow animations are written again", () => {
   const input = `<defs><linearGradient id="a" x1="0" x2="1"><stop offset="0" stop-color="#fff"/></linearGradient></defs>
     <g transform="translate(1,2) rotate(-3 4 5)">
       <path d="M0,0 C-4,-5 -9,-4 -14,0 Z" fill='url(#a)' stroke="#0B0B10" stroke-width="1.5"/>
-      <circle cx="0" cy="0" r="3"><animate attributeName="opacity" values="1;.3;1" dur=".7s" repeatCount="indefinite"/></circle>
+      <circle cx="0" cy="0" r="3"><animate attributeName="opacity" values="1;.3;1" dur=".9s" repeatCount="indefinite"/></circle>
     </g>`;
   assert.throws(() => clean(input), SvgError); // ".7s" without a leading digit is not a time
-  const output = clean(input.replace('dur=".7s"', 'dur="0.7s"'));
+  const output = clean(input.replace('dur=".9s"', 'dur="1s"'));
   assert.match(output, /^<defs><linearGradient id="p-a"/);
   assert.match(output, /fill="url\(#p-a\)"/);
   assert.equal(clean('<rect x="1" y="2" width="3" height="4"  />'), '<rect x="1" y="2" width="3" height="4"/>');
@@ -53,7 +53,7 @@ test("an animation can not be turned into a link, an event or a remote load", ()
 
 test("nothing may flash more than three times per second", () => {
   const rect = attributes => `<rect><animate attributeName="opacity" ${attributes}/></rect>`;
-  assert.ok(clean(rect('values="1;0;1" dur="0.34s"')));
+  assert.ok(clean(rect('values="1;0;1" dur="1s"')));
   refused(rect('values="1;0;1" dur="0.3s"'));
   refused(rect('values="1;0;1;0;1" dur="0.5s"'));
   refused(rect('values="1;0" dur="100ms" repeatCount="indefinite"'));
@@ -66,8 +66,8 @@ test("the way back to the start of a loop counts too", () => {
   const rect = attributes => `<rect><animate attributeName="opacity" ${attributes} repeatCount="indefinite"/></rect>`;
   refused(rect('values="1;0;1;0" dur="0.51s"'));
   refused(rect('values="1;0;1;0" keyTimes="0;0.34;0.67;1" dur="0.52s"'));
-  assert.ok(clean(rect('values="1;0;1;0;1" dur="0.68s"')));
-  assert.ok(clean(rect('values="1;0" dur="0.34s"')));
+  assert.ok(clean(rect('values="1;0;1;0;1" dur="2s"')));
+  assert.ok(clean(rect('values="1;0" dur="0.5s"')));
 });
 
 test("keyTimes match the values one for one, and <defs> is not animated", () => {
@@ -77,9 +77,9 @@ test("keyTimes match the values one for one, and <defs> is not animated", () => 
 
 // Several animations can add up to a flash whatever each of them does: a fragment gets one.
 test("a fragment has one animation at most, so nothing can add up", () => {
-  const blink = 'attributeName="opacity" values="1;0" dur="0.34s" repeatCount="indefinite"';
-  refused(`<rect><animate ${blink}/><animate attributeName="fill" values="#fff;#000" dur="0.34s" begin="-0.17s"/></rect>`, "same element");
-  refused(`<rect><animate ${blink}/></rect><rect><animate ${blink} begin="0.17s"/></rect>`, "two elements");
+  const blink = 'attributeName="opacity" values="1;0" dur="0.5s" repeatCount="indefinite"';
+  refused(`<rect><animate ${blink}/><animate attributeName="fill" values="#fff;#000" dur="1s" begin="-0.5s"/></rect>`, "same element");
+  refused(`<rect><animate ${blink}/></rect><rect><animate ${blink} begin="0.25s"/></rect>`, "two elements");
   refused(`<g><animate ${blink}/><rect><animate ${blink} begin="0.085s"/></rect></g>`, "nested");
   refused('<rect><set attributeName="opacity" to="0"/><set attributeName="opacity" to="1" begin="0.01s"/></rect>');
   assert.ok(clean(`<g><animate ${blink}/><rect/><circle/></g>`));
@@ -93,7 +93,7 @@ test("nothing moves or changes shape", () => {
     for (const element of ["rect", "path", "polygon"]) refused(`<${element}><set attributeName="${name}" to="${value}"/></${element}>`);
   }
   refused('<linearGradient><stop><animate attributeName="offset" values="0;1" dur="9s"/></stop></linearGradient>');
-  for (const name of ["opacity", "fill-opacity", "stroke-opacity"]) assert.ok(clean(`<rect><animate attributeName="${name}" values="0;1" dur="9s"/></rect>`), name);
+  for (const name of ["opacity"]) assert.ok(clean(`<rect><animate attributeName="${name}" values="0;1" dur="9s"/></rect>`), name);
   for (const name of ["fill", "stroke"]) assert.ok(clean(`<rect><animate attributeName="${name}" values="#000;#fff" dur="9s"/></rect>`), name);
   assert.ok(clean('<linearGradient><stop><animate attributeName="stop-color" from="#000" to="#fff" dur="9s"/></stop></linearGradient>'));
 });
@@ -108,7 +108,7 @@ test("an animation changes evenly and stops at the end of a cycle", () => {
   refused(rect('by="1" dur="1s"'));
   refused(rect('values="0;1" dur="1s" additive="sum"'));
   for (const repeat of ["0.01", "99.01", "0", "-1"]) refused(rect(`values="0;1" dur="1s" repeatCount="${repeat}"`), repeat);
-  assert.ok(clean(rect('values="0;0.5;1;0.5;0" dur="1s" repeatCount="3"')));
+  assert.ok(clean(rect('values="0;0.5;1;0.5;0" dur="2s" repeatCount="3"')));
 });
 
 test("a call without options is refused like any other", () => {
@@ -164,4 +164,22 @@ test("size, depth and element counts are bounded", () => {
   refused("<g>".repeat(LIMITS.depth + 1) + "</g>".repeat(LIMITS.depth + 1), "too deep");
   refused('<rect><set attributeName="opacity" to="0"/></rect>'.repeat(LIMITS.animations + 1), "too many animations");
   assert.throws(() => sanitizeSvg("<rect/>", { idPrefix: '"><script>' }), SvgError);
+});
+
+// Within one step the drawing may get darker and then lighter again (green to magenta, for instance), once at most
+// when what is rendered moves in a straight line. With steps of 0.5s no second touches more than three of them.
+test("one step can dip once, so a step lasts half a second at least", () => {
+  const blink = (name, values, dur) => `<rect><animate attributeName="${name}" values="${values}" dur="${dur}" repeatCount="indefinite"/></rect>`;
+  refused(blink("fill", "#00a900;#ff00ff;#00a900", "0.34s"));
+  refused(blink("fill", "#00a900;#ff00ff", "0.49s"));
+  refused(blink("opacity", "0;1;0", "0.99s"));
+  refused('<rect><set attributeName="opacity" to="0" dur="0.49s"/></rect>');
+  assert.ok(clean(blink("fill", "#00a900;#ff00ff;#00a900", "1s")));
+});
+
+// Stacked shapes make these opacities bend: white, white and black under one "fill-opacity" brighten, then darken.
+test("an opacity that applies shape by shape is not animated", () => {
+  refused('<g fill="#fff"><animate attributeName="fill-opacity" values="0;1;0" dur="9s"/><rect/><rect/><rect fill="#000"/></g>');
+  for (const name of ["fill-opacity", "stroke-opacity"]) refused(`<rect><set attributeName="${name}" to="0"/></rect>`, name);
+  refused('<linearGradient><stop><set attributeName="stop-opacity" to="0"/></stop></linearGradient>');
 });
