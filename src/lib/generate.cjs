@@ -10,7 +10,7 @@ const { loadMascot } = require("./mascots.cjs");
 const { layoutName } = require("./layout.cjs");
 const { createText } = require("./text.cjs");
 const { banner, phrasesFor } = require("./banner.cjs");
-const { SCENES, SCENE_IDS, TAGS } = require("./scenes.cjs");
+const { SCENES, SCENE_IDS, assertScenes, TAGS } = require("./scenes.cjs");
 const { pickVariant } = require("./variants.cjs");
 
 const OUTPUT = { main: "daily-banner.svg", dark: "daily-banner-dark.svg", light: "daily-banner-light.svg" };
@@ -73,6 +73,7 @@ function isRequested(config, date, override) {
 
 function generate(config, { date, scene, funky } = {}) {
   if (!date) throw new Error("A date (YYYY-MM-DD) is required.");
+  assertScenes();
   const override = { scene, funky };
   checkScenes(config, override);
   const mascot = loadMascot(config.mascot);

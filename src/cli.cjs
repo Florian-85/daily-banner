@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { readConfigFile, ConfigError } = require("./lib/config.cjs");
 const { generate, today, OUTPUT } = require("./lib/generate.cjs");
-const { SCENES, SCENE_IDS } = require("./lib/scenes.cjs");
+const { SCENES, SCENE_IDS, assertScenes } = require("./lib/scenes.cjs");
 const { availablePacks } = require("./lib/packs.cjs");
 const { parseDate } = require("./lib/calendar.cjs");
 const pkg = require("../package.json");
@@ -72,6 +72,7 @@ function main(argv = process.argv.slice(2), { log = console.log, now = new Date(
     return log(`Wrote ${configFile}. Edit it, then run: daily-banner generate --out assets`);
   }
   if (options.command === "scenes") {
+    assertScenes();
     const describe = ({ variants }) => variants.length === 1 ? variants[0].tags.join(", ")
       : variants.map(variant => `${variant.id}: ${variant.tags.join(", ")}`).join("; ");
     log(`Scenes: ${SCENE_IDS.map(id => `${id} [${describe(SCENES[id])}]`).join(", ")}`);
@@ -95,7 +96,7 @@ function run(argv = process.argv.slice(2)) {
   try {
     main(argv);
   } catch (error) {
-    const expected = error instanceof ConfigError || error instanceof UsageError || /^(Unknown (scene|pack|variant|tag)|Invalid date|Can not read|Mascot file|A date)/.test(error.message);
+    const expected = error instanceof ConfigError || error instanceof UsageError || /^(Unknown (scene|pack|variant|tag)|Scene |Invalid date|Can not read|Mascot file|A date)/.test(error.message);
     console.error(`daily-banner: ${error.message}`);
     if (process.env.GITHUB_ACTIONS === "true") console.log(`::error title=daily-banner::${error.message.replace(/\s+/g, " ")}`);
     if (error instanceof UsageError) console.error('Run "daily-banner --help" for the options.');

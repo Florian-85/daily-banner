@@ -163,7 +163,7 @@ test("nothing personal or branded is left in any output", () => {
 test("the preview images shown in the README match what the generator draws today", () => {
   const folder = path.join(__dirname, "..", "docs", "img");
   const config = example();
-  const shots = [["default", "2026-02-10", undefined], ["christmas", "2026-12-25", "noel"], ["halloween", "2026-10-31", "halloween"], ["april-fools", "2026-04-01", "april-fools"], ["birthday", "2026-03-03", "birthday"], ["pi-day", "2026-03-14", "pi"]];
+  const shots = [["default", "2026-02-10", undefined], ["christmas", "2026-12-25", "noel"], ["halloween", "2026-10-31", "halloween"], ["april-fools", "2026-04-01", "april-fools"], ["birthday", "2026-03-03", "birthday"], ["pi-day", "2026-03-14", "pi"], ["new-year", "2026-01-01", "new-year"]];
   let compared = 0;
   for (const [name, date, scene] of shots) {
     const { files } = generate(config, { date, scene });
@@ -174,7 +174,7 @@ test("the preview images shown in the README match what the generator draws toda
       compared += 1;
     }
   }
-  assert.ok(compared >= 7, "the README images exist");
+  assert.ok(compared >= 8, "the README images exist");
 });
 
 test("wide headlines and subtitles are squeezed to stay left of the mascot", () => {

@@ -113,7 +113,7 @@ year (for lunisolar calendars: dates cannot be computed with a formula), and "on
 | `text` | add phrases before the usual ones, or replace them (per language) |
 | `svg` | free drawing in a restricted dialect, positioned relative to an anchor (see Safety) |
 
-Example (the "bloody initial" Halloween variant of the owner's pack):
+Target example, not all implemented yet (the format read today is in [scene-variants.md](scene-variants.md)):
 
 ```json
 {
@@ -148,7 +148,7 @@ All of them are deterministic: no stored state.
 ### Tags, so every owner can say no
 
 Each variant carries tags (`violence`, `religious`, `humor`, `calm`, `scary`, `brand-reference`…). The configuration holds
-`exclude-tags`. Someone who does not want blood on Halloween excludes `violence` and gets the other four versions.
+`excludeTags`. Someone who does not want blood on Halloween excludes `violence` and gets the other four versions.
 Religious observances are always tagged and reviewed by a maintainer.
 
 ## Contributions by pull request
@@ -294,7 +294,7 @@ A user assembles a banner from the catalogue **without writing a pack**, directl
   "text": { "name": "Ada L.", "initial": 4, "font": "core/rounded", "backend": "auto" },
   "always": [ { "asset": "core/sunglasses", "target": "mascot.eyes" } ],
   "packs": ["fr-holidays", "geek-perso"],
-  "exclude-tags": ["violence"],
+  "excludeTags": ["violence"],
   "days": [
     { "date": "03-14", "compose": [
         { "asset": "core/digit-rain" },
@@ -305,7 +305,7 @@ A user assembles a banner from the catalogue **without writing a pack**, directl
 ```
 
 - `always`: permanent decorations on the mascot or the name.
-- `packs` and `exclude-tags`: which scenes are allowed.
+- `packs` and `excludeTags`: which scenes are allowed.
 - `days`: per-date overrides, either a **named scene and variant**, or a **composition** of assets written on the spot.
 
 A composition that works well is the natural starting point of a contributed variant: it can be saved as a variant file
@@ -325,7 +325,7 @@ The six built-in scenes are data: `packs/<pack>/scenes/<scene>/variants/<variant
 The output is unchanged. Layer types so far: `attach` (assets `santa-hat`, `snow-cap`, `snorkel`), `particles` (`snow`,
 `bats`, `confetti`, `digits`), `overlay` (`water`), `glow` and `motion` (`fall`) on `name.initial`. The drawings themselves
 are still code (`src/lib/layers.cjs`). Not there yet: SVG assets in the catalogue, `scene.json` (date rules stay in
-`pack.json`), the `weighted` policy, the JSON schema, the sanitizer and CI previews. A scene may have several variants:
+`pack.json`), the `weighted` policy, the sanitizer and CI previews. A scene may have several variants:
 the `variants` option chooses `rotate` (default), `by-day` or `fixed:<id>`, and `excludeTags` removes variants by tag.
 Each built-in scene still has one.
 

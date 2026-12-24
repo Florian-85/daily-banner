@@ -1,0 +1,26 @@
+# Scene variants: the format read today
+
+One file per variant: `packs/<pack>/scenes/<scene>/variants/<id>.json`. The pack folder needs its `pack.json`.
+The machine-readable form is [`schema/scene-variant.schema.json`](../schema/scene-variant.schema.json); point your
+editor to it with `"$schema"`. `npm test` loads every variant and checks it against the schema.
+
+| Key | Rule |
+|---|---|
+| `id` | the name of the file, without `.json`; lowercase letters, digits, dashes |
+| `scene` | the name of the scene folder |
+| `name`, `author` | one line, 1 to 48 characters |
+| `tags` | words of 40 characters at most, used by `excludeTags` |
+| `requires` | `name.initial`, `name.end` or `mascot.<anchor>`; without them the variant is not offered |
+| `seed` | whole number: the same seed gives the same particles |
+| `text` | `mode`: `"prefix"` (before the owner's phrases) or `"replace"`; `phrases`: `en` and/or `fr`, one line of 1 to 48 characters each |
+| `layers` | at least one of the layers below |
+
+| Layer | Options |
+|---|---|
+| `particles` | `kind`: `snow`, `bats`, `confetti`, `digits` |
+| `overlay` | `kind`: `water` |
+| `attach` | `asset` and its `target`: `santa-hat` on `name.initial`, `snow-cap` on `mascot.head-top`, `snorkel` on `mascot.mouth` |
+| `glow` | `target`: `name.initial`; `color`: `{ "dark": "#RRGGBB", "light": "#RRGGBB" }` |
+| `motion` | `target`: `name.initial`; `kind`: `fall` |
+
+A variant has one `glow` or `motion` layer at most. Nothing else is accepted: no code, no free SVG, no coordinates.
