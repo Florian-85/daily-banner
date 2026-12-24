@@ -6,8 +6,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { buildGallery } = require("../scripts/build-gallery.cjs");
-const { loadScenes } = require("./lib/variants.cjs");
+const { SCENES } = require("./lib/scenes.cjs");
 
 const build = t => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "gallery-"));
@@ -18,10 +19,10 @@ const build = t => {
 
 test("every variant is shown with its preview, author, tags and mascots", t => {
   const { out, page } = build(t);
-  for (const [scene, { variants }] of Object.entries(loadScenes())) {
+  for (const [scene, { variants }] of Object.entries(SCENES)) {
     for (const { id } of variants) {
-      assert.ok(page.includes(`id="${scene}--${id}"`), `${scene}/${id}`);
-      assert.ok(fs.existsSync(path.join(out, "variants", `${scene}--${id}.svg`)), `${scene}/${id}`);
+      assert.ok(page.includes(`id="${scene}.${id}"`), `${scene}/${id}`);
+      assert.ok(fs.existsSync(path.join(out, "variants", `${scene}.${id}.svg`)), `${scene}/${id}`);
     }
   }
   assert.match(page, /Works with: cat, stars/);
@@ -40,4 +41,43 @@ test("each day of the year has a banner the date picker can show", t => {
 
 test("the same year gives the same page", t => {
   assert.equal(build(t).page, build(t).page);
+});
+
+// Scenes are added to the engine's registry for one test: no built-in variant covers these cases.
+const withScenes = (t, scenes) => {
+  Object.assign(SCENES, scenes);
+  t.after(() => Object.keys(scenes).forEach(name => delete SCENES[name]));
+};
+const anyVariant = () => Object.values(SCENES)[0].variants[0];
+
+test("two variants never share a file or an anchor", t => {
+  withScenes(t, {
+    foo: { variants: [{ ...anyVariant(), id: "bar--baz", name: "First" }] },
+    "foo--bar": { variants: [{ ...anyVariant(), id: "baz", name: "Second" }] },
+  });
+  const { out, page } = build(t);
+  const ids = [...page.matchAll(/<section id="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(fs.existsSync(path.join(out, "variants", "foo.bar--baz.svg")));
+  assert.ok(fs.existsSync(path.join(out, "variants", "foo--bar.baz.svg")));
+});
+
+test("a variant no built-in mascot can wear is listed without a picture", t => {
+  withScenes(t, { fins: { variants: [{ ...anyVariant(), id: "fin", requires: ["mascot.fin"] }] } });
+  const { out, page } = build(t);
+  const card = page.split("<section ").find(part => part.startsWith('id="fins.fin"'));
+  assert.match(card, /Works with: none/);
+  assert.ok(!card.includes("<img"));
+  assert.ok(!fs.existsSync(path.join(out, "variants", "fins.fin.svg")));
+});
+
+test("a wrong year is refused before the former gallery is removed", () => {
+  const script = path.join(__dirname, "..", "scripts", "build-gallery.cjs");
+  const marker = path.join(__dirname, "..", "out", "gallery", "marker.txt");
+  fs.mkdirSync(path.dirname(marker), { recursive: true });
+  fs.writeFileSync(marker, "kept");
+  const run = spawnSync(process.execPath, [script, "20x7"], { encoding: "utf8" });
+  assert.notEqual(run.status, 0);
+  assert.ok(fs.existsSync(marker));
+  fs.rmSync(marker);
 });
