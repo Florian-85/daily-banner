@@ -74,13 +74,13 @@ test("a variant no built-in mascot can wear is listed without a picture", t => {
   assert.ok(!fs.existsSync(path.join(out, "variants", "fins.fin.svg")));
 });
 
-test("a wrong year is refused before the former gallery is removed", () => {
+test("a wrong year is refused before the former gallery is removed", t => {
   const script = path.join(__dirname, "..", "scripts", "build-gallery.cjs");
   const marker = path.join(__dirname, "..", "out", "gallery", "marker.txt");
-  fs.mkdirSync(path.dirname(marker), { recursive: true });
+  const created = fs.mkdirSync(path.dirname(marker), { recursive: true });
   fs.writeFileSync(marker, "kept");
+  t.after(() => fs.rmSync(created ?? marker, { recursive: true, force: true }));
   const run = spawnSync(process.execPath, [script, "20x7"], { encoding: "utf8" });
   assert.notEqual(run.status, 0);
   assert.ok(fs.existsSync(marker));
-  fs.rmSync(marker);
 });

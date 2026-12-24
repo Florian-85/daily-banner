@@ -88,6 +88,7 @@ input.addEventListener("input", () => { if (DAYS[input.value]) document.getEleme
 if (require.main === module) {
   const out = path.join(root, "out", "gallery"); // never a folder given by someone: it is emptied first
   const year = checkYear(Number(process.argv[2] ?? new Date().getUTCFullYear())); // before anything is removed
+  assertScenes(); // same for a broken variant
   fs.rmSync(out, { recursive: true, force: true });
   buildGallery(out, year);
   console.log(`Gallery written to ${out}`);
