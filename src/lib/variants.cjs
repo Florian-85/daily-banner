@@ -13,8 +13,10 @@ const TAG = /^[a-z][a-z0-9-]{0,39}$/; // as long as an entry of "excludeTags" ma
 const ANCHOR = /^(name\.(initial|end)|mascot\.[a-z][a-z0-9-]{0,30})$/; // name anchors are those layout.cjs publishes
 // One line of text that is not blank: names, authors and phrases.
 const LINE = /^(?=.*\S)[^\p{Cc}\p{Zl}\p{Zp}]{1,48}$/u;
+// A search word of the gallery: free text, unlike the closed list of tags.
+const KEYWORD = /^(?=.*\S)[^\p{Cc}\p{Zl}\p{Zp}]{1,30}$/u;
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
-const KEYS = ["$schema", "id", "scene", "name", "author", "tags", "requires", "seed", "text", "layers"];
+const KEYS = ["$schema", "id", "scene", "name", "author", "tags", "keywords", "requires", "seed", "text", "layers"];
 
 const has = (table, key) => typeof key === "string" && Object.hasOwn(table, key);
 const isObject = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -71,6 +73,12 @@ function readVariant(file, scene) {
   for (const key of ["name", "author"]) if (typeof variant[key] !== "string" || !LINE.test(variant[key])) fail(`"${key}" must be one line of 1 to 48 characters.`);
   if (variant.$schema !== undefined && typeof variant.$schema !== "string") fail('"$schema" must be a path.');
   if (!strings(variant.tags, TAG)) fail('"tags" must be a list of words.');
+  const { keywords } = variant;
+  const words = value => strings(value, KEYWORD) && value.length > 0 && value.length <= 20 && new Set(value).size === value.length;
+  if (!isObject(keywords) || !LANGUAGES.every(language => words(keywords[language]))) {
+    fail(`"keywords" needs 1 to 20 different words or short phrases for each of: ${LANGUAGES.join(", ")}.`);
+  }
+  only(keywords, LANGUAGES, fail, '"keywords"');
   if (!strings(variant.requires, ANCHOR)) fail('"requires" must be a list of anchors: "name.initial", "name.end" or "mascot.<anchor>".');
   if (!Number.isInteger(variant.seed)) fail('"seed" must be a whole number.');
   if (!isObject(variant.text)) fail('"text" must be an object.');
@@ -82,7 +90,7 @@ function readVariant(file, scene) {
   }
   only(phrases, LANGUAGES, fail, '"phrases"');
   if (!Array.isArray(variant.layers) || !variant.layers.length) fail('"layers" must be a non-empty list.');
-  const out = { id: variant.id, name: variant.name, author: variant.author, tags: variant.tags, requires: variant.requires, mode, seed: variant.seed, phrases, behind: [], onName: [], onMascot: [], overlay: [] };
+  const out = { id: variant.id, name: variant.name, author: variant.author, tags: variant.tags, keywords: variant.keywords, requires: variant.requires, mode, seed: variant.seed, phrases, behind: [], onName: [], onMascot: [], overlay: [] };
   for (const layer of variant.layers) addLayer(out, layer, fail);
   return out;
 }

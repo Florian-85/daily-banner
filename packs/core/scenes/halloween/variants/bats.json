@@ -5,6 +5,10 @@
   "name": "Bats",
   "author": "florian-85",
   "tags": ["scary"],
+  "keywords": {
+    "en": ["halloween", "spooky", "night", "autumn", "bats", "glowing letter", "orange"],
+    "fr": ["halloween", "effrayant", "nuit", "automne", "chauves-souris", "lettre lumineuse", "orange"]
+  },
   "requires": ["name.initial"],
   "seed": 1,
   "text": { "mode": "prefix", "phrases": { "en": ["Happy Halloween!"], "fr": ["Joyeux Halloween !"] } },

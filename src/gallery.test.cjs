@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { buildGallery } = require("../scripts/build-gallery.cjs");
+const { buildGallery, matches } = require("../scripts/build-gallery.cjs");
 const { SCENES } = require("./lib/scenes.cjs");
 
 const build = t => {
@@ -30,6 +30,28 @@ test("every variant is shown with its preview, author, tags and mascots", t => {
   }
   assert.match(page, /Works with: cat, stars/);
   assert.match(page, /by [^<]+/);
+});
+
+test("a search ignores case and accents, needs every word and matches word starts", () => {
+  const text = "Santa hat · noël, chauves-souris, scared, bonnet de père Noël";
+  for (const query of ["", "  ", "NOEL", "Noël", "pere noe", "chauve souris", "hat noel"]) assert.ok(matches(text, query), query);
+  for (const query of ["red", "noel pi", "ouris"]) assert.ok(!matches(text, query), query);
+  assert.ok(matches("poisson d'avril", "d’avril"));
+  assert.ok(matches("Cœur", "coeur"));
+});
+
+test("every variant can be searched by its keywords in both languages, and the page embeds the same search", t => {
+  const { page } = build(t);
+  for (const [scene, { variants }] of Object.entries(SCENES)) {
+    for (const { id, keywords } of variants) {
+      const card = page.split("<section ").find(part => part.startsWith(`id="${scene}.${id}"`));
+      const searched = /data-search="([^"]*)"/.exec(card)[1].replaceAll("&#39;", "'").replaceAll("&apos;", "'");
+      for (const word of [scene, id, "cat", "chat", "étoiles", ...keywords.en, ...keywords.fr]) assert.ok(matches(searched, word), `${id}: ${word}`);
+      assert.equal(card.match(/class="keyword"/g).length, new Set([...keywords.en, ...keywords.fr]).size, id);
+    }
+  }
+  assert.ok(page.includes(matches.toString()));
+  assert.match(page, /<input type="search" id="search"/);
 });
 
 test("each day of the year has a banner the date picker can show", t => {

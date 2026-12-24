@@ -10,7 +10,7 @@ const { loadScenes } = require("./lib/variants.cjs");
 const { SCENES, SCENE_IDS } = require("./lib/scenes.cjs");
 
 const valid = () => ({
-  id: "plain", scene: "demo", name: "Plain", author: "someone", tags: ["calm"], requires: [], seed: 1,
+  id: "plain", scene: "demo", name: "Plain", author: "someone", tags: ["calm"], keywords: { en: ["snow"], fr: ["neige"] }, requires: [], seed: 1,
   text: { mode: "prefix", phrases: { en: ["Hi!"], fr: ["Salut !"] } },
   layers: [{ type: "particles", kind: "snow" }],
 });

@@ -5,6 +5,10 @@
   "name": "Digit rain",
   "author": "florian-85",
   "tags": ["geek"],
+  "keywords": {
+    "en": ["pi day", "maths", "science", "geek", "14 march", "digits", "numbers", "rain", "blue"],
+    "fr": ["jour de pi", "mathématiques", "science", "geek", "14 mars", "chiffres", "nombres", "pluie", "bleu"]
+  },
   "requires": [],
   "seed": 5,
   "text": { "mode": "prefix", "phrases": { "en": ["3.14159… Happy Pi Day!"], "fr": ["3,14159… Joyeux jour de Pi !"] } },

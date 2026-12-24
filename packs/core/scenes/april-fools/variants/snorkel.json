@@ -5,6 +5,10 @@
   "name": "Snorkel",
   "author": "florian-85",
   "tags": ["humor"],
+  "keywords": {
+    "en": ["april fools", "joke", "funny", "water", "sea", "swimming", "snorkel", "fish", "bubbles", "waves", "blue", "orange"],
+    "fr": ["poisson d'avril", "blague", "drôle", "eau", "mer", "nage", "tuba", "poisson", "bulles", "vagues", "bleu", "orange"]
+  },
   "requires": [],
   "seed": 1,
   "text": { "mode": "prefix", "phrases": { "en": ["April Fools!"], "fr": ["Poisson d'avril !"] } },

@@ -5,6 +5,10 @@
   "name": "Falling letter",
   "author": "florian-85",
   "tags": ["calm"],
+  "keywords": {
+    "en": ["birthday", "party", "celebration", "cheerful", "falling letter", "confetti", "multicolor"],
+    "fr": ["anniversaire", "fête", "célébration", "joyeux", "lettre qui tombe", "confettis", "multicolore"]
+  },
   "requires": ["name.initial"],
   "seed": 7,
   "text": { "mode": "prefix", "phrases": { "en": ["Happy birthday!"], "fr": ["Joyeux anniversaire !"] } },

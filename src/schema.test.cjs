@@ -31,6 +31,8 @@ function valid(value, node) {
       case "properties": return !isObject || Object.entries(rule).every(([key, child]) => !Object.hasOwn(value, key) || valid(value[key], child));
       case "additionalProperties": return rule !== false || !isObject || Object.keys(value).every(key => Object.hasOwn(node.properties, key));
       case "minProperties": return !isObject || Object.keys(value).length >= rule;
+      case "maxItems": return !Array.isArray(value) || value.length <= rule;
+      case "uniqueItems": return !rule || !Array.isArray(value) || new Set(value).size === value.length;
       case "minItems": return !Array.isArray(value) || value.length >= rule;
       case "items": return !Array.isArray(value) || value.every(item => valid(item, rule));
       case "contains": {
@@ -69,7 +71,7 @@ test("the schema lists the same particles, overlays, assets, effects and languag
 });
 
 const good = () => ({
-  id: "plain", scene: "demo", name: "Plain", author: "someone", tags: ["calm"], requires: ["name.end", "mascot.tail"], seed: 1,
+  id: "plain", scene: "demo", name: "Plain", author: "someone", tags: ["calm"], keywords: { en: ["snow"], fr: ["neige"] }, requires: ["name.end", "mascot.tail"], seed: 1,
   text: { mode: "prefix", phrases: { en: ["Hi!"] } },
   layers: [{ type: "particles", kind: "snow" }],
 });
@@ -96,6 +98,14 @@ test("the schema and the loader agree", () => {
     "name too long": { ...good(), name: "a".repeat(49) },
     "author on two lines": { ...good(), author: "a\nb" },
     "tag too long": { ...good(), tags: ["a".repeat(41)] },
+    "no keywords": { ...good(), keywords: undefined },
+    "keywords in one language": { ...good(), keywords: { en: ["snow"] } },
+    "empty keywords": { ...good(), keywords: { en: [], fr: ["neige"] } },
+    "keyword too long": { ...good(), keywords: { en: ["a".repeat(31)], fr: ["neige"] } },
+    "too many keywords": { ...good(), keywords: { en: Array.from({ length: 21 }, (_, i) => `w${i}`), fr: ["neige"] } },
+    "repeated keyword": { ...good(), keywords: { en: ["snow", "snow"], fr: ["neige"] } },
+    "blank keyword": { ...good(), keywords: { en: [" "], fr: ["neige"] } },
+    "keywords in an unknown language": { ...good(), keywords: { en: ["snow"], fr: ["neige"], de: ["Schnee"] } },
     "misspelt name anchor": { ...good(), requires: ["name.iniital"] },
     "banner anchor not published yet": { ...good(), requires: ["banner.top"] },
     "no language": text({ mode: "prefix", phrases: {} }),
