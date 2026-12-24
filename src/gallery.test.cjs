@@ -56,10 +56,12 @@ test("every variant can be searched by its keywords in both languages, and the p
   assert.match(page, /<input type="search" id="search"/);
 });
 
-test("each day of the year has a banner the date picker can show", t => {
+test("each day of the year and of the next one has a banner the date picker can show", t => {
   const { out, page } = build(t);
   const days = JSON.parse(/const DAYS = (\{.*?\});/.exec(page)[1]);
-  assert.equal(Object.keys(days).length, 366); // 2028 is a leap year
+  assert.equal(Object.keys(days).length, 366 + 365); // 2028 is a leap year
+  assert.ok(days["2029-01-01"] && days["2029-12-31"]);
+  assert.match(page, /min="2028-01-01" max="2029-12-31"/);
   assert.ok(days["2028-02-29"]);
   for (const file of new Set(Object.values(days))) assert.ok(fs.existsSync(path.join(out, file)), file);
   assert.notEqual(days["2028-12-25"], days["2028-02-10"]);

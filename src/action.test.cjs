@@ -37,6 +37,17 @@ test("the repository's own workflows use no unpinned third-party code and read-o
   }
 });
 
+test("the gallery is published from main only, with pinned actions and nothing but the Pages rights", () => {
+  const pages = read(".github/workflows/pages.yml").replaceAll("\r\n", "\n");
+  assert.doesNotMatch(pages, /pull_request/);
+  assert.match(pages, /push:\n {4}branches: \[main\]/);
+  assert.match(pages, /if: github\.ref == 'refs\/heads\/main'/);
+  assert.match(pages, /^permissions:\n {2}contents: read\n\n/m);
+  assert.deepEqual([...pages.matchAll(/(\S+): write/g)].map(match => match[1]), ["pages", "id-token"]);
+  for (const [, reference] of pages.matchAll(/uses: (\S+)/g)) assert.match(reference, /@[0-9a-f]{40}$/);
+  assert.match(pages, /path: out\/gallery\n/);
+});
+
 // A consumer repository, end to end: config in, workflow steps run, commit pushed, nothing on a second run.
 test("consumer repository: first run commits and pushes, same day is quiet, next day commits again", { skip: !(available("git") && available("bash")) && "git and bash are required" }, () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "db-consumer-"));

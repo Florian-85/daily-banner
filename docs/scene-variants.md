@@ -35,5 +35,8 @@ non-Latin one and another mascot, in two languages and four themes. Each pull re
 ## Gallery
 
 `npm run build:gallery` writes a static page into `out/gallery/`: every variant with its author, tags, keywords and the
-built-in mascots it works with, searchable and filtered by keyword in English or French, and the banner of each day of the year (`npm run build:gallery -- 2027` for another one). It
-only writes files; publishing them is a separate choice.
+built-in mascots it works with, searchable and filtered by keyword in English or French, and the banner of each day of the year and of the next one (`npm run build:gallery -- 2027` to start from another one). It
+only writes files. The `Gallery` workflow publishes them at <https://florian-85.github.io/daily-banner/> when `main`
+changes and on January 1 (GitHub disables scheduled workflows after 60 days without repository activity; run it from
+the Actions tab then; the page still covers the following year). The repository needs
+**Settings → Pages → Source: GitHub Actions**, or the deployment step fails.
