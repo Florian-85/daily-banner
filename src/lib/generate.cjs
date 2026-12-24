@@ -66,6 +66,11 @@ function dayOfYear({ year, month, day }) {
   return Math.round((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 0)) / 86400000);
 }
 
+// Did the owner ask for this scene: --scene, or a day written in the configuration (they win over the packs)?
+function isRequested(config, date, override) {
+  return Boolean(override.scene) || config.days.some(day => day.date === date.slice(5));
+}
+
 function generate(config, { date, scene, funky } = {}) {
   if (!date) throw new Error("A date (YYYY-MM-DD) is required.");
   const override = { scene, funky };
@@ -79,8 +84,8 @@ function generate(config, { date, scene, funky } = {}) {
   const day = parseDate(date);
   const variant = selection.scene
     ? pickVariant(SCENES[selection.scene].variants.filter(candidate => hasAnchors(candidate, layout, mascot)), {
-      policy: config.variants[selection.scene], year: day.year, dayOfYear: dayOfYear(day),
-      excludeTags: config.excludeTags, explicit: Boolean(override.scene) || /^day-\d+$/.test(selection.id),
+      policy: config.variants[selection.scene], year: day.year, dayNumber: Date.UTC(day.year, day.month - 1, day.day) / 86400000,
+      excludeTags: config.excludeTags, explicit: isRequested(config, date, override),
     })
     : null;
   if (!variant) selection = { ...selection, scene: null };
@@ -96,4 +101,4 @@ function generate(config, { date, scene, funky } = {}) {
   return { files, selection: { ...selection, themes } };
 }
 
-module.exports = { generate, today, OUTPUT };
+module.exports = { generate, today, isRequested, OUTPUT };

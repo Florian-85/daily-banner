@@ -8,7 +8,7 @@ const { validate } = require("./lib/config.cjs");
 const { generate, OUTPUT } = require("./lib/generate.cjs");
 
 const variants = [{ id: "a", tags: ["calm"] }, { id: "b", tags: ["scary"] }, { id: "c", tags: ["calm"] }];
-const pick = options => pickVariant(variants, { year: 2026, dayOfYear: 1, excludeTags: [], ...options })?.id ?? null;
+const pick = options => pickVariant(variants, { year: 2026, dayNumber: 1, excludeTags: [], ...options })?.id ?? null;
 
 test("rotate changes every year and is the default", () => {
   const ids = [2025, 2026, 2027, 2028].map(year => pick({ year }));
@@ -18,7 +18,7 @@ test("rotate changes every year and is the default", () => {
 });
 
 test("by-day changes from one day to the next", () => {
-  assert.notEqual(pick({ policy: "by-day", dayOfYear: 358 }), pick({ policy: "by-day", dayOfYear: 359 }));
+  assert.notEqual(pick({ policy: "by-day", dayNumber: 358 }), pick({ policy: "by-day", dayNumber: 359 }));
 });
 
 test("fixed always gives the same variant, even with an excluded tag", () => {
@@ -58,4 +58,21 @@ test("mistakes in variants and excludeTags are explained", () => {
   assert.throws(() => banner({ variants: { toString: "rotate" } }), /Unknown scene "toString"/);
   assert.throws(() => banner({ excludeTags: ["scarry"] }), /Unknown tag "scarry"/);
   assert.doesNotThrow(() => banner({ excludeTags: ["violence"] }));
+});
+
+test("by-day does not repeat a variant from one year to the next", () => {
+  for (let year = 2025; year < 2030; year += 1) {
+    const eve = Math.floor(Date.UTC(year, 11, 31) / 86400000);
+    assert.notEqual(pick({ policy: "by-day", year, dayNumber: eve }), pick({ policy: "by-day", year: year + 1, dayNumber: eve + 1 }));
+  }
+});
+
+// The origin of the day decides, never the name of its event: a pack may call an event "day-0".
+test("only the days of the configuration and --scene count as a request", () => {
+  const { isRequested } = require("./lib/generate.cjs");
+  const config = validate({ name: "Ada", days: [{ date: "10-31", scene: "halloween" }] });
+  assert.equal(isRequested(config, HALLOWEEN, {}), true);
+  assert.equal(isRequested(config, "2026-12-25", {}), false);
+  assert.equal(isRequested(validate({ name: "Ada" }), HALLOWEEN, {}), false);
+  assert.equal(isRequested(validate({ name: "Ada" }), HALLOWEEN, { scene: "noel" }), true);
 });

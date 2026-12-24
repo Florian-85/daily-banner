@@ -9,6 +9,7 @@ const { ASSETS, PARTICLES, OVERLAYS, NAME_EFFECTS } = require("./layers.cjs");
 
 const PACKS_DIR = path.join(__dirname, "..", "..", "packs");
 const SLUG = /^[a-z][a-z0-9-]{0,40}$/;
+const TAG = /^[a-z][a-z0-9-]{0,39}$/; // as long as an entry of "excludeTags" may be
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
 const KEYS = ["id", "scene", "name", "author", "tags", "requires", "seed", "text", "layers"];
 
@@ -65,7 +66,7 @@ function readVariant(file, scene) {
   if (!SLUG.test(variant.id ?? "") || variant.id !== path.basename(file, ".json")) fail('"id" must be the name of the file.');
   if (variant.scene !== scene) fail('"scene" must be the name of its folder.');
   if (typeof variant.name !== "string" || typeof variant.author !== "string") fail('"name" and "author" are required.');
-  if (!strings(variant.tags, SLUG)) fail('"tags" must be a list of words.');
+  if (!strings(variant.tags, TAG)) fail('"tags" must be a list of words.');
   if (!strings(variant.requires, /^(name|mascot)\.[a-z][a-z0-9-]*$/)) fail('"requires" must be a list of anchors.');
   if (!Number.isInteger(variant.seed)) fail('"seed" must be a whole number.');
   if (!isObject(variant.text)) fail('"text" must be an object.');
@@ -108,15 +109,16 @@ function loadScenes(packsDir = PACKS_DIR) {
   return scenes;
 }
 
-// Chooses one variant, without stored state. policy: "rotate" (by year, default), "by-day" or "fixed:<id>".
+// Chooses one variant, without stored state. dayNumber counts days without restarting on January 1.
+// policy: "rotate" (by year, default), "by-day" or "fixed:<id>".
 // Excluded tags remove variants, except the one the owner fixed; when nothing is left there is no scene,
 // unless the owner asked for this scene (explicit): their request wins.
-function pickVariant(variants, { policy = "rotate", year, dayOfYear, excludeTags = [], explicit = false }) {
+function pickVariant(variants, { policy = "rotate", year, dayNumber, excludeTags = [], explicit = false }) {
   if (policy.startsWith("fixed:")) return variants.find(variant => variant.id === policy.slice(6)) ?? null;
   let allowed = variants.filter(variant => !variant.tags.some(tag => excludeTags.includes(tag)));
   if (!allowed.length && explicit) allowed = variants;
   if (!allowed.length) return null;
-  return allowed[(policy === "by-day" ? dayOfYear : year) % allowed.length];
+  return allowed[(policy === "by-day" ? dayNumber : year) % allowed.length];
 }
 
 module.exports = { loadScenes, pickVariant };
