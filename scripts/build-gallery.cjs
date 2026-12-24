@@ -67,7 +67,8 @@ function dayBanners(out, year) {
   fs.mkdirSync(path.join(out, "days"), { recursive: true });
   const config = validate(sample());
   const days = {};
-  for (let time = Date.UTC(year, 0, 1); new Date(time).getUTCFullYear() === year; time += 86400000) {
+  // The year and the next one: a rebuild missed on January 1 still leaves the new year in the date picker.
+  for (let time = Date.UTC(year, 0, 1); time < Date.UTC(year + 2, 0, 1); time += 86400000) {
     const date = new Date(time).toISOString().slice(0, 10);
     const { svg } = draw(config, { date });
     const file = `days/${crypto.createHash("sha256").update(svg).digest("hex").slice(0, 16)}.svg`;
@@ -78,7 +79,7 @@ function dayBanners(out, year) {
 }
 
 function checkYear(year) {
-  if (!Number.isInteger(year) || year < 1000 || year > 9999) throw new Error("The year must have four digits.");
+  if (!Number.isInteger(year) || year < 1000 || year > 9998) throw new Error("The year must have four digits.");
   return year;
 }
 
@@ -95,7 +96,7 @@ function buildGallery(out, year) {
 <style>body{font-family:sans-serif;max-width:880px;margin:24px auto;padding:0 16px}img{width:100%}small{color:#666;font-weight:normal}input[type=search]{width:100%;box-sizing:border-box;font-size:16px;padding:8px}button{font:inherit;font-size:14px;margin:2px 0;padding:5px 10px;border:1px solid #bbb;border-radius:14px;background:#f4f4f4;color:#111;cursor:pointer}button[aria-pressed=true]{background:#111;color:#fff}</style>
 <h1>Daily banner gallery</h1>
 <h2>Preview a date</h2>
-<p><label>Date <input type="date" id="date" min="${year}-01-01" max="${year}-12-31" value="${year}-01-01"></label></p>
+<p><label>Date <input type="date" id="date" min="${year}-01-01" max="${year + 1}-12-31" value="${year}-01-01"></label></p>
 <img id="day" src="${days[`${year}-01-01`]}" alt="Banner of the chosen date">
 <h2>Scene variants</h2>
 <p><label>Search (English or French)<br><input type="search" id="search" placeholder="snow, fête, orange…" autocomplete="off"></label></p>
