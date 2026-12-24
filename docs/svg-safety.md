@@ -14,5 +14,6 @@ from the checked tree, ids renamed with a prefix.
 - Animations: no step shorter than 0.17 s, no cycle shorter than 0.34 s, one animation per attribute of an element.
   More than two `values` must end where they start, and a motion `path` needs 0.17 s for each of its numbers.
 
-**What it can not see**: several *different* elements animated with shifted `begin` times can still add up to a flash,
-and nothing checks that the drawing stays inside the banner. The CI previews and a human review cover those.
+**What it can not see**: several animations with shifted `begin` times can still add up to a flash, on different
+elements or on different attributes of one element (`opacity` and `fill`, for instance), and nothing checks that the
+drawing stays inside the banner. This has to be settled before the engine accepts such SVG.
