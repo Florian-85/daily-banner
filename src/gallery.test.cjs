@@ -21,8 +21,11 @@ test("every variant is shown with its preview, author, tags and mascots", t => {
   const { out, page } = build(t);
   for (const [scene, { variants }] of Object.entries(SCENES)) {
     for (const { id } of variants) {
-      assert.ok(page.includes(`id="${scene}.${id}"`), `${scene}/${id}`);
-      assert.ok(fs.existsSync(path.join(out, "variants", `${scene}.${id}.svg`)), `${scene}/${id}`);
+      const card = page.split("<section ").find(part => part.startsWith(`id="${scene}.${id}"`));
+      assert.ok(card, `${scene}/${id}`);
+      // A variant only a custom mascot can wear is listed without a picture.
+      const drawn = !card.includes("Works with: none");
+      assert.equal(fs.existsSync(path.join(out, "variants", `${scene}.${id}.svg`)), drawn, `${scene}/${id}`);
     }
   }
   assert.match(page, /Works with: cat, stars/);
