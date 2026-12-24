@@ -10,8 +10,9 @@ from the checked tree, ids renamed with a prefix.
   `radialGradient`, `stop`, `animate`, `animateTransform`, `animateMotion`, `set`.
 - No text, comment, declaration, entity, namespace, `style`, `class`, `href`, event attribute or filter.
 - Colours are `#RGB`, `#RRGGBB`, `none` or `url(#id)` of a gradient of the same fragment. Times are like `2s` or `500ms`.
-- Limits: 8192 bytes, 200 elements, 40 animations, 12 levels, numbers below 10000.
+- Limits: 8192 bytes, 200 elements, 40 animations, 12 levels. Numbers are below 10000, except inside path data (`d`, `path`), which is not bounded.
 - Animations: no step shorter than 0.17 s, no cycle shorter than 0.34 s, one animation per attribute of an element.
+  More than two `values` must end where they start, and a motion `path` needs 0.17 s for each of its numbers.
 
 **What it can not see**: several *different* elements animated with shifted `begin` times can still add up to a flash,
 and nothing checks that the drawing stays inside the banner. The CI previews and a human review cover those.

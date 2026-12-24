@@ -64,6 +64,26 @@ test("nothing may flash more than three times per second", () => {
   refused('<rect><set attributeName="opacity" to="0" dur="0.01s"/></rect>');
 });
 
+test("the way back to the start of a loop counts too", () => {
+  const rect = attributes => `<rect><animate attributeName="opacity" ${attributes} repeatCount="indefinite"/></rect>`;
+  refused(rect('values="1;0;1;0" dur="0.51s"'));
+  refused(rect('values="1;0;1;0" keyTimes="0;0.34;0.67;1" dur="0.52s"'));
+  assert.ok(clean(rect('values="1;0;1;0;1" dur="0.68s"')));
+  assert.ok(clean(rect('values="1;0" dur="0.34s"')));
+});
+
+test("a motion path can not go back and forth faster than the limit", () => {
+  const motion = (path, dur) => `<rect><animateMotion path="${path}" dur="${dur}" repeatCount="indefinite"/></rect>`;
+  for (const path of ["M0,0 L9,0 L0,0 L9,0 L0,0", "M0,0 H9 H0 H9 H0", "M0,0 L9 0 0 0 9 0 0 0", "M0,0 l9,0z l9,0z"]) refused(motion(path, "0.34s"), path);
+  assert.ok(clean(motion("M0,0 L9,0", "0.68s")));
+});
+
+test("keyTimes match the values one for one, and <defs> is not animated", () => {
+  refused('<rect><animate attributeName="opacity" values="1" keyTimes="0;1" dur="1s"/></rect>');
+  refused('<defs><animateTransform attributeName="transform" type="scale" values="1;2" dur="1s"/></defs>');
+  refused('<defs><animateMotion path="M0,0 L1,1" dur="1s"/></defs>');
+});
+
 test("one element gets one animation per attribute, so shifted copies can not flash", () => {
   refused('<rect><set attributeName="opacity" to="0" begin="0s"/><set attributeName="opacity" to="1" begin="0.01s"/></rect>');
   refused('<rect><animate attributeName="opacity" values="1;0" dur="1s"/><animate attributeName="opacity" values="1;0" dur="1s" begin="0.05s"/></rect>');

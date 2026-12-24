@@ -63,7 +63,7 @@ const ELEMENTS = {
   animate: { kind: "animation", attributes: ANIMATION },
   set: { kind: "animation", attributes: { ...TIMING, attributeName, to: animatedValue } },
   animateTransform: { kind: "animation", attributes: { ...ANIMATION, type: oneOf("translate", "scale", "rotate", "skewX", "skewY") } },
-  animateMotion: { kind: "animation", attributes: { ...TIMING, path: pathData, keyTimes, rotate: value => value === "auto" || value === "auto-reverse" || number(value) } },
+  animateMotion: { kind: "animation", attributes: { ...TIMING, path: pathData, rotate: value => value === "auto" || value === "auto-reverse" || number(value) } },
 };
 
 // Which kinds of element each kind may hold.
@@ -145,7 +145,7 @@ function list(value, key, check) {
 // An animation changes one attribute of its parent, with values of that attribute's type, and not too fast.
 function checkAnimation(node, parent) {
   const { name, attributes } = node;
-  if (!parent.name) fail(`<${name}> needs an element to animate.`);
+  if (!parent.name || parent.name === "defs") fail(`<${name}> needs an element to animate.`);
   let check = null;
   if (name === "animate" || name === "set") {
     const target = attributes.get("attributeName");
@@ -172,14 +172,23 @@ function checkAnimation(node, parent) {
   if (dur === null) fail(`<${name}> needs a "dur".`);
 
   let steps = 1;
-  if (name !== "animateMotion") {
+  let items = [];
+  if (name === "animateMotion") {
+    // Each number (or "Z") of the path may be a turn back: none may come faster than a step of "values".
+    const turns = (attributes.get("path").match(/\d*\.?\d+|[Zz]/g) ?? []).length;
+    if (dur / turns < MIN_STEP_SECONDS) fail(`"path" moves faster than ${MIN_STEP_SECONDS}s for each of its numbers.`);
+  } else {
     for (const key of ["from", "to", "by"]) if (attributes.has(key) && !check(attributes.get(key))) fail(`"${key}" has a value that is not allowed.`);
-    if (attributes.has("values")) steps = Math.max(1, list(attributes.get("values"), "values", check).length - 1);
-    else if (!attributes.has("to") && !attributes.has("by")) fail(`<${name}> needs "values", "to" or "by".`);
+    if (attributes.has("values")) {
+      items = list(attributes.get("values"), "values", check);
+      steps = Math.max(1, items.length - 1);
+      // A loop jumps from the last value back to the first at once: that change would escape the speed limit.
+      if (items.length > 2 && items[0] !== items.at(-1)) fail('more than two "values" must end where they start.');
+    } else if (!attributes.has("to") && !attributes.has("by")) fail(`<${name}> needs "values", "to" or "by".`);
   }
   if (attributes.has("keyTimes")) {
     const times = list(attributes.get("keyTimes"), "keyTimes", number).map(Number);
-    if (name === "animateMotion" || !attributes.has("values") || times.length !== steps + 1 || times[0] !== 0 || times.at(-1) !== 1) {
+    if (times.length !== items.length || times[0] !== 0 || times.at(-1) !== 1) {
       fail('"keyTimes" must go from 0 to 1, with one time for each of the "values".');
     }
     if (times.some((time, i) => i > 0 && (time - times[i - 1]) * dur < MIN_STEP_SECONDS)) fail(`"keyTimes" changes faster than ${MIN_STEP_SECONDS}s.`);
