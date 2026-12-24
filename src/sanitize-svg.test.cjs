@@ -1,0 +1,89 @@
+"use strict";
+// The sanitizer reads SVG written by strangers: everything here that is refused must stay refused.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { sanitizeSvg, SvgError, LIMITS } = require("./lib/sanitize-svg.cjs");
+
+const clean = markup => sanitizeSvg(markup, { idPrefix: "p" });
+const refused = (markup, why) => assert.throws(() => clean(markup), SvgError, `accepted: ${why ?? markup}`);
+
+test("shapes, groups, gradients and slow animations are written again", () => {
+  const input = `<defs><linearGradient id="a" x1="0" x2="1"><stop offset="0" stop-color="#fff"/></linearGradient></defs>
+    <g transform="translate(1,2) rotate(-3 4 5)">
+      <path d="M0,0 C-4,-5 -9,-4 -14,0 Z" fill='url(#a)' stroke="#0B0B10" stroke-width="1.5"/>
+      <circle cx="0" cy="0" r="3"><animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></circle>
+      <animateTransform attributeName="transform" type="scale" values="1 1;1 .35;1 1" dur=".7s" repeatCount="indefinite"/>
+    </g>`;
+  assert.throws(() => clean(input), SvgError); // ".7s" without a leading digit is not a time
+  const output = clean(input.replace('dur=".7s"', 'dur="0.7s"'));
+  assert.match(output, /^<defs><linearGradient id="p-a"/);
+  assert.match(output, /fill="url\(#p-a\)"/);
+  assert.equal(clean('<rect x="1" y="2" width="3" height="4"  />'), '<rect x="1" y="2" width="3" height="4"/>');
+});
+
+test("anything that runs, loads or escapes is refused", () => {
+  const attacks = [
+    "<script>alert(1)</script>", "<script/>", "<SCRIPT/>", "<foreignObject/>", '<image href="x.png"/>', '<use href="#a"/>',
+    '<a href="https://example.com"><rect/></a>', "<style/>", "<svg/>", "<filter/>", "<text/>", "<constructor/>", "<toString/>",
+    '<rect onload="alert(1)"/>', '<rect onclick="x"/>', '<rect style="fill:url(https://example.com)"/>', '<rect class="a"/>',
+    '<rect href="#a"/>', '<rect xlink:href="#a"/>', '<rect xmlns="http://www.w3.org/1999/xhtml"/>', '<rect constructor="1"/>', '<rect __proto__="1"/>',
+    '<rect fill="url(https://example.com/x)"/>', '<rect fill="url(#missing)"/>', '<rect fill="url(data:image/svg+xml,x)"/>',
+    '<rect fill="javascript:alert(1)"/>', '<rect fill="#fff&quot;/&gt;&lt;script&gt;"/>', '<rect fill="&#x3c;script>"/>',
+    '<rect fill="red" fill="red"/>', '<rect x="1e9"/>', '<rect x="100000"/>', '<rect fill="#fff" x="1"y="2"/>',
+    "<!-- c --><rect/>", '<?xml version="1.0"?><rect/>', "<!DOCTYPE svg><rect/>", "<![CDATA[x]]>", "text<rect/>", "<rect/>text",
+    "<g><rect/>", "<rect></g>", "</g>", "<g></rect>", "<rect", "", "   ", "<rect><g/></rect>", "<stop/>", '<g id="A"/>', '<g id="a"/><g id="a"/>',
+    '<g id="a"/><rect fill="url(#a)"/>',
+  ];
+  for (const attack of attacks) refused(attack);
+});
+
+test("an animation can not be turned into a link, an event or a remote load", () => {
+  const animated = inner => `<rect>${inner}</rect>`;
+  const attacks = [
+    '<set attributeName="href" to="x"/>', '<animate attributeName="href" values="a;b" dur="2s"/>', '<set attributeName="onload" to="x"/>',
+    '<set attributeName="id" to="x"/>', '<set attributeName="style" to="x"/>', '<animate attributeName="fill" values="url(#a);#000" dur="2s"/>',
+    '<animate attributeName="opacity" values="1;0" dur="2s" begin="click"/>', '<animate attributeName="opacity" values="1;0" dur="2s" begin="x.end"/>',
+    '<animate attributeName="opacity" values="1;0" dur="2s" end="3s"/>', '<animate attributeName="opacity" values="1;0" dur="2s" href="#a"/>',
+    '<animateMotion dur="2s"><mpath href="#a"/></animateMotion>', '<animate attributeName="opacity" dur="2s"/>',
+    '<animate attributeName="opacity" values="1;0"/>', '<animate attributeName="d" values="M0,0;javascript" dur="2s"/>',
+    '<animateTransform attributeName="opacity" type="scale" values="1;2" dur="2s"/>',
+  ];
+  for (const attack of attacks) refused(animated(attack));
+  refused('<animate attributeName="opacity" values="1;0" dur="2s"/>', "no element to animate");
+});
+
+test("nothing may flash more than three times per second", () => {
+  const rect = attributes => `<rect><animate attributeName="opacity" ${attributes}/></rect>`;
+  assert.ok(clean(rect('values="1;0;1" dur="0.34s"')));
+  refused(rect('values="1;0;1" dur="0.3s"'));
+  refused(rect('values="1;0;1;0;1" dur="0.5s"'));
+  refused(rect('values="1;0" dur="100ms" repeatCount="indefinite"'));
+  refused(rect('values="1;0;1;0;1" keyTimes="0;0.01;0.02;0.03;1" dur="10s"'));
+  refused(rect('values="1;0;1" keyTimes="0;0.5" dur="10s"'));
+  refused('<rect><set attributeName="opacity" to="0" dur="0.01s"/></rect>');
+});
+
+test("one element gets one animation per attribute, so shifted copies can not flash", () => {
+  refused('<rect><set attributeName="opacity" to="0" begin="0s"/><set attributeName="opacity" to="1" begin="0.01s"/></rect>');
+  refused('<rect><animate attributeName="opacity" values="1;0" dur="1s"/><animate attributeName="opacity" values="1;0" dur="1s" begin="0.05s"/></rect>');
+  assert.ok(clean('<rect><animate attributeName="opacity" values="1;0" dur="1s"/><animate attributeName="x" values="0;9" dur="1s"/></rect>'));
+});
+
+test("a value built to make a pattern backtrack is refused at once", () => {
+  const started = Date.now();
+  for (const [attribute, value] of [["transform", `${"translate(1)        ".repeat(300)}x`], ["points", `${"1        ,        ".repeat(300)}x`], ["d", `M${" ".repeat(7000)}x`]]) {
+    refused(`<polygon ${attribute === "d" ? "points" : attribute}="${value}"/>`, attribute);
+    refused(`<path ${attribute === "points" ? "d" : attribute}="${value}"/>`, attribute);
+  }
+  refused(`<rect${" ".repeat(8000)}`, "spaces without an end");
+  assert.ok(Date.now() - started < 1000);
+});
+
+test("size, depth and element counts are bounded", () => {
+  refused(`<path d="M0,0 ${"L1,1 ".repeat(2000)}"/>`, "too many bytes");
+  refused("<rect/>".repeat(LIMITS.elements + 1), "too many elements");
+  refused("<g>".repeat(LIMITS.depth + 1) + "</g>".repeat(LIMITS.depth + 1), "too deep");
+  refused('<rect><set attributeName="opacity" to="0"/></rect>'.repeat(LIMITS.animations + 1), "too many animations");
+  assert.throws(() => sanitizeSvg("<rect/>", { idPrefix: '"><script>' }), SvgError);
+});
