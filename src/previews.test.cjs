@@ -24,3 +24,19 @@ test("every variant is drawn for each case, language and theme, and listed in th
   }
   for (const variant of variants) assert.ok(written.some(file => file.startsWith(`${variant}/`)), variant);
 });
+
+test("a variant a mascot can not wear is reported, not drawn under its name", t => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "previews-"));
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  const needsMascot = Object.entries(loadScenes()).flatMap(([scene, { variants }]) => variants
+    .filter(variant => variant.requires.some(anchor => anchor.startsWith("mascot.")))
+    .map(({ id }) => `${scene}/${id}`));
+  assert.ok(needsMascot.length, "no built-in variant needs a mascot anchor any more: pick another case");
+  const written = buildPreviews(out, [{ id: "no-mascot", name: "Sam Rivera", mascot: "none" }]);
+  const page = fs.readFileSync(path.join(out, "index.html"), "utf8");
+  for (const variant of needsMascot) {
+    assert.ok(!written.some(file => file.startsWith(`${variant}/`)), variant);
+    assert.ok(!fs.existsSync(path.join(out, variant, "no-mascot-en-dark.svg")), variant);
+  }
+  assert.match(page, /no-mascot: this mascot or name lacks an anchor the variant requires/);
+});

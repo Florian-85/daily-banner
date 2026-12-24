@@ -157,7 +157,7 @@ A contributor adds `variants/<id>.json` (and, if needed, an asset). CI then:
 
 1. **Validates** the files against the JSON schema (unknown layer, missing anchor, bad date rule: a clear message).
 2. **Sanitizes** the `svg` layers (allowlist below).
-3. **Renders previews** automatically on a fixed set of test configurations: the default mascot with a short name, a very long name, a non-Latin name, another mascot with different anchors; the four themes and two languages. The previews appear in the pull request.
+3. **Renders previews** automatically on a fixed set of test configurations: the default mascot with a short name, a very long name, a non-Latin name, another mascot with different anchors; the four themes and two languages. The reviewer downloads them as the `scene-previews` artifact of the pull request's `Tests` run and opens `index.html`.
 4. **Checks budgets**: size of the variant, number of animated elements, duration of the loop, nothing outside the viewBox.
 5. **Checks accessibility rules**: no element flashes more than three times per second (see below), a text alternative exists, and a static fallback is rendered for people who prefer reduced motion.
 6. Publishes a **gallery** (GitHub Pages) of every pack and variant, with a "preview this date" picker: it documents the project and invites contributions.

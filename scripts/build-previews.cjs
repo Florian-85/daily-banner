@@ -17,18 +17,23 @@ const CASES = [
 const DATE = "2026-02-10"; // any day: the scene and its variant are forced
 
 // Writes the files under "out" and returns their paths, relative to it.
-function buildPreviews(out) {
+function buildPreviews(out, cases = CASES) {
   const written = [];
   const sections = [];
   for (const [scene, { variants }] of Object.entries(loadScenes())) {
     for (const variant of variants) {
       const images = [];
+      const missing = new Set();
       fs.mkdirSync(path.join(out, scene, variant.id), { recursive: true });
-      for (const { id, ...person } of CASES) {
+      for (const { id, ...person } of cases) {
         for (const lang of ["en", "fr"]) {
           const config = validate({ ...person, lang, subtitle: "Preview", variants: { [scene]: `fixed:${variant.id}` } });
           for (const funky of [false, true]) {
             const { files, selection } = generate(config, { date: DATE, scene, funky });
+            if (selection.scene !== scene) { // the engine dropped the variant: this banner does not show it
+              missing.add(id);
+              continue;
+            }
             for (const mode of ["dark", "light"]) {
               const file = `${scene}/${variant.id}/${id}-${lang}-${selection.themes[mode]}.svg`;
               fs.writeFileSync(path.join(out, file), files.get(OUTPUT[mode]));
@@ -39,7 +44,8 @@ function buildPreviews(out) {
           }
         }
       }
-      sections.push(`<h2>${esc(`${scene} / ${variant.id}`)}</h2>\n${images.join("\n")}`);
+      const notes = [...missing].map(id => `<p>${esc(id)}: this mascot or name lacks an anchor the variant requires.</p>`);
+      sections.push([`<h2>${esc(`${scene} / ${variant.id}`)}</h2>`, ...notes, ...images].join("\n"));
     }
   }
   fs.writeFileSync(path.join(out, "index.html"), `<!doctype html>
@@ -52,7 +58,7 @@ ${sections.join("\n")}
 }
 
 if (require.main === module) {
-  const out = path.resolve(process.argv[2] ?? path.join(__dirname, "..", "out", "previews"));
+  const out = path.join(__dirname, "..", "out", "previews"); // never a folder given by someone: it is emptied first
   fs.rmSync(out, { recursive: true, force: true });
   console.log(`${buildPreviews(out).length} previews written to ${out}`);
 }
