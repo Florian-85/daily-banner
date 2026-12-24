@@ -46,7 +46,9 @@ test("every variant can be searched by its keywords in both languages, and the p
     for (const { id, keywords } of variants) {
       const card = page.split("<section ").find(part => part.startsWith(`id="${scene}.${id}"`));
       const searched = /data-search="([^"]*)"/.exec(card)[1].replaceAll("&#39;", "'").replaceAll("&apos;", "'");
-      for (const word of [scene, id, "cat", "chat", "étoiles", ...keywords.en, ...keywords.fr]) assert.ok(matches(searched, word), `${id}: ${word}`);
+      // Mascot words only for the built-in mascots the card says it works with: a custom one may be needed.
+      const mascots = card.includes("Works with: cat, stars") ? ["cat", "chat", "étoiles"] : [];
+      for (const word of [scene, id, ...mascots, ...keywords.en, ...keywords.fr]) assert.ok(matches(searched, word), `${id}: ${word}`);
       assert.equal(card.match(/class="keyword"/g).length, new Set([...keywords.en, ...keywords.fr]).size, id);
     }
   }
@@ -92,6 +94,8 @@ test("a variant no built-in mascot can wear is listed without a picture", t => {
   const { out, page } = build(t);
   const card = page.split("<section ").find(part => part.startsWith('id="fins.fin"'));
   assert.match(card, /Works with: none/);
+  const searched = /data-search="([^"]*)"/.exec(card)[1];
+  assert.ok(matches(searched, anyVariant().keywords.en[0]) && !matches(searched, "chat"));
   assert.ok(!card.includes("<img"));
   assert.ok(!fs.existsSync(path.join(out, "variants", "fins.fin.svg")));
 });

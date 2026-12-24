@@ -10,7 +10,7 @@ editor to it with `"$schema"`. `npm test` loads every variant and checks it agai
 | `scene` | the name of the scene folder |
 | `name`, `author` | one line, 1 to 48 characters |
 | `tags` | words of 40 characters at most, used by `excludeTags` |
-| `keywords` | `{ "en": [...], "fr": [...] }`: 1 to 20 different words or short phrases (30 characters) per language, for the gallery search: theme, celebration, mood, drawn elements, colours. They never exclude anything, unlike `tags` |
+| `keywords` | `{ "en": [...], "fr": [...] }`: 1 to 20 different words or short phrases (30 characters, with a letter or a digit) per language, for the gallery search: theme, celebration, mood, drawn elements, colours. They never exclude anything, unlike `tags` |
 | `requires` | `name.initial`, `name.end` or `mascot.<anchor>`; without them the variant is not offered |
 | `seed` | whole number: the same seed gives the same particles |
 | `text` | `mode`: `"prefix"` (before the owner's phrases) or `"replace"`; `phrases`: `en` and/or `fr`, one line of 1 to 48 characters each |

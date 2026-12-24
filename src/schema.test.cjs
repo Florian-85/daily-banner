@@ -105,6 +105,7 @@ test("the schema and the loader agree", () => {
     "too many keywords": { ...good(), keywords: { en: Array.from({ length: 21 }, (_, i) => `w${i}`), fr: ["neige"] } },
     "repeated keyword": { ...good(), keywords: { en: ["snow", "snow"], fr: ["neige"] } },
     "blank keyword": { ...good(), keywords: { en: [" "], fr: ["neige"] } },
+    "keyword without a letter or a digit": { ...good(), keywords: { en: ["!"], fr: ["neige"] } },
     "keywords in an unknown language": { ...good(), keywords: { en: ["snow"], fr: ["neige"], de: ["Schnee"] } },
     "misspelt name anchor": { ...good(), requires: ["name.iniital"] },
     "banner anchor not published yet": { ...good(), requires: ["banner.top"] },

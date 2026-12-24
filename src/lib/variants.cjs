@@ -14,7 +14,7 @@ const ANCHOR = /^(name\.(initial|end)|mascot\.[a-z][a-z0-9-]{0,30})$/; // name a
 // One line of text that is not blank: names, authors and phrases.
 const LINE = /^(?=.*\S)[^\p{Cc}\p{Zl}\p{Zp}]{1,48}$/u;
 // A search word of the gallery: free text, unlike the closed list of tags.
-const KEYWORD = /^(?=.*\S)[^\p{Cc}\p{Zl}\p{Zp}]{1,30}$/u;
+const KEYWORD = /^(?=.*[\p{L}\p{N}])[^\p{Cc}\p{Zl}\p{Zp}]{1,30}$/u;
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
 const KEYS = ["$schema", "id", "scene", "name", "author", "tags", "keywords", "requires", "seed", "text", "layers"];
 
