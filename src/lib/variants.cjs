@@ -118,7 +118,8 @@ function pickVariant(variants, { policy = "rotate", year, dayNumber, excludeTags
   let allowed = variants.filter(variant => !variant.tags.some(tag => excludeTags.includes(tag)));
   if (!allowed.length && explicit) allowed = variants;
   if (!allowed.length) return null;
-  return allowed[(policy === "by-day" ? dayNumber : year) % allowed.length];
+  const step = policy === "by-day" ? dayNumber : year; // negative before 1970
+  return allowed[((step % allowed.length) + allowed.length) % allowed.length];
 }
 
 module.exports = { loadScenes, pickVariant };

@@ -17,6 +17,10 @@ test("rotate changes every year and is the default", () => {
   assert.equal(pick({ policy: "rotate", year: 2027 }), pick({ year: 2027 }));
 });
 
+test("by-day also works before 1970", () => {
+  for (const dayNumber of [-1, -2, -3]) assert.ok(pick({ policy: "by-day", dayNumber }));
+});
+
 test("by-day changes from one day to the next", () => {
   assert.notEqual(pick({ policy: "by-day", dayNumber: 358 }), pick({ policy: "by-day", dayNumber: 359 }));
 });

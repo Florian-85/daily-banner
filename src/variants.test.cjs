@@ -60,6 +60,7 @@ test("a broken variant is refused with a message that names the file", () => {
     "colour written as a list": { ...valid(), layers: [{ type: "glow", target: "name.initial", color: { dark: ["#000000"], light: "#000000" } }] },
     "blank phrase": { ...valid(), text: { mode: "prefix", phrases: { en: ["   "] } } },
     "phrase with a line separator": { ...valid(), text: { mode: "prefix", phrases: { en: ["a\u2028b"] } } },
+    "tag longer than excludeTags accepts": { ...valid(), tags: ["a".repeat(41)] },
     "bad seed": { ...valid(), seed: 1.5 },
   };
   for (const [why, content] of Object.entries(broken)) {

@@ -19,7 +19,7 @@ Mistakes are reported in plain words, for example `"theme" must be one of "dark"
 | `textBackend` | `"auto"` | How the text is drawn, see [Fonts](#fonts). `"auto"` is `"outlines"`. |
 | `packs` | `["core", "geek-days"]` | Which sets of special days to use (see below). |
 | `exclude` | `[]` | Scene ids to switch off, e.g. `["halloween"]`. The day keeps its colourful theme. |
-| `excludeTags` | `[]` | Leave out celebrations by tag (`scary`, `humor`, `calm`, `religious-origin`…, see `daily-banner scenes`). The day keeps its colourful theme. Your own `days` and `--scene` still win. |
+| `excludeTags` | `[]` | Leave out celebrations by tag (`scary`, `humor`, `calm`, `religious-origin`…, see `daily-banner scenes`). The day keeps its colourful theme. Your own `days`, `--scene` and a `fixed:` variant still win. |
 | `variants` | `{}` | For a scene that has several versions: `{ "halloween": "rotate" }` (another one each year, the default), `"by-day"` (another one each day) or `"fixed:bats"`. The versions of a scene come from every pack, whatever `packs` lists: `packs` chooses the dates. |
 | `days` | `[]` | Your own days: `{ "date": "04-19", "scene": "birthday" }`. Optional `"theme": "normal"` removes the colourful theme. |
 | `surprise` | `true` | One surprise colourful day per month (no animation). |
@@ -104,5 +104,5 @@ fonts at a reserved width.
 ## Not in v0.1
 
 Pixel-art and SVG-drawing mascots, pack folders written by users, violence-tagged variants, an asset catalogue,
-`exclude-tags`, bold weights and kerning, more scripts for the bundled fonts. They are decided and planned, not dropped:
+bold weights and kerning, more scripts for the bundled fonts. They are decided and planned, not dropped:
 see [design-anchors-variants.md](design-anchors-variants.md).
