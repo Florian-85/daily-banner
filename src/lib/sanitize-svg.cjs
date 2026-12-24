@@ -22,6 +22,13 @@ const color = whole("none|#[0-9A-Fa-f]{3}|#[0-9A-Fa-f]{6}");
 // Every pattern is written so that a refused value fails at once: no two neighbouring "\s*" (catastrophic backtracking).
 const paint = value => color(value) || /^url\(#[a-z][a-z0-9-]{0,30}\)$/.test(value);
 const pathData = whole("\\s*[Mm][MmLlHhVvCcSsQqTtAaZz0-9.,+\\-\\s]*");
+const seconds = value => {
+  const found = /^([+-]?\d{1,4}(?:\.\d{1,3})?)(ms|s)$/.exec(value);
+  return found ? Number(found[1]) / (found[2] === "ms" ? 1000 : 1) : null;
+};
+const time = value => seconds(value) !== null;
+// What an animated value may be made of; checkAnimation then checks it against the type of its target.
+const animatedValue = whole("[0-9A-Za-z#.,;+\\-%\\s]*");
 const transform = whole(`\\s*(?:(?:translate|scale|rotate|skewX|skewY|matrix)\\(\\s*${NUMBER}(?:(?:\\s*,\\s*|\\s+)${NUMBER}){0,5}\\s*\\)\\s*(?:,\\s*)?)+`);
 
 // ---------- elements and their attributes ----------
@@ -31,13 +38,17 @@ const PAINTING = {
   "stroke-dasharray": value => value === "none" || numbers(value), "stroke-dashoffset": length,
   "fill-rule": oneOf("nonzero", "evenodd"), transform,
 };
-const GRADIENT = { id: null, gradientUnits: oneOf("userSpaceOnUse", "objectBoundingBox"), spreadMethod: oneOf("pad", "reflect", "repeat") };
-const TIMING = { dur: null, begin: null, repeatCount: null };
-const ANIMATION = { ...TIMING, attributeName: null, values: null, from: null, to: null, by: null, keyTimes: null, additive: oneOf("sum", "replace") };
+// Every attribute has a check: all of them are applied to every element, animations included.
+const id = whole("[a-z][a-z0-9-]{0,30}");
+const GRADIENT = { id, gradientUnits: oneOf("userSpaceOnUse", "objectBoundingBox"), spreadMethod: oneOf("pad", "reflect", "repeat") };
+const TIMING = { dur: time, begin: time, repeatCount: value => value === "indefinite" || number(value) };
+const attributeName = whole("[a-z][A-Za-z0-9-]{0,30}");
+const keyTimes = whole("[0-9.;\\s]+");
+const ANIMATION = { ...TIMING, attributeName, values: animatedValue, from: animatedValue, to: animatedValue, by: animatedValue, keyTimes, additive: oneOf("sum", "replace") };
 
-const shape = attributes => ({ kind: "shape", attributes: { id: null, ...attributes, ...PAINTING } });
+const shape = attributes => ({ kind: "shape", attributes: { id, ...attributes, ...PAINTING } });
 const ELEMENTS = {
-  g: { kind: "group", attributes: { id: null, ...PAINTING } },
+  g: { kind: "group", attributes: { id, ...PAINTING } },
   defs: { kind: "group", attributes: {} },
   path: shape({ d: pathData }),
   rect: shape({ x: length, y: length, width: length, height: length, rx: length, ry: length }),
@@ -50,9 +61,9 @@ const ELEMENTS = {
   radialGradient: { kind: "gradient", attributes: { ...GRADIENT, cx: length, cy: length, r: length, fx: length, fy: length } },
   stop: { kind: "stop", attributes: { offset: length, "stop-color": color, "stop-opacity": number } },
   animate: { kind: "animation", attributes: ANIMATION },
-  set: { kind: "animation", attributes: { ...TIMING, attributeName: null, to: null } },
+  set: { kind: "animation", attributes: { ...TIMING, attributeName, to: animatedValue } },
   animateTransform: { kind: "animation", attributes: { ...ANIMATION, type: oneOf("translate", "scale", "rotate", "skewX", "skewY") } },
-  animateMotion: { kind: "animation", attributes: { ...TIMING, path: pathData, keyTimes: null, rotate: value => value === "auto" || value === "auto-reverse" || number(value) } },
+  animateMotion: { kind: "animation", attributes: { ...TIMING, path: pathData, keyTimes, rotate: value => value === "auto" || value === "auto-reverse" || number(value) } },
 };
 
 // Which kinds of element each kind may hold.
@@ -110,12 +121,12 @@ function parse(markup) {
     const end = match(END);
     if (!end) fail(`<${name}> is not written correctly, at character ${position}.`);
     elements += 1;
+    if (stack.length > LIMITS.depth) fail(`elements nested more than ${LIMITS.depth} deep.`); // "<g/>" counts too
     if (elements > LIMITS.elements) fail(`more than ${LIMITS.elements} elements.`);
     const node = { name, kind, attributes, children: [] };
     parent.children.push(node);
     if (!end[1]) {
       stack.push(node);
-      if (stack.length > LIMITS.depth + 1) fail(`elements nested more than ${LIMITS.depth} deep.`);
     }
   }
   if (stack.length > 1) fail(`<${stack.at(-1).name}> is never closed.`);
@@ -124,11 +135,6 @@ function parse(markup) {
 }
 
 // ---------- checks ----------
-const seconds = value => {
-  const found = /^([+-]?\d{1,4}(?:\.\d{1,3})?)(ms|s)$/.exec(value);
-  return found ? Number(found[1]) / (found[2] === "ms" ? 1000 : 1) : null;
-};
-
 function list(value, key, check) {
   const items = value.split(";").map(item => item.trim());
   if (items.at(-1) === "") items.pop();
@@ -156,11 +162,8 @@ function checkAnimation(node, parent) {
   }
 
   const repeat = attributes.get("repeatCount");
-  if (repeat !== undefined && repeat !== "indefinite" && !number(repeat)) fail('"repeatCount" must be a number or "indefinite".');
-  const begin = attributes.get("begin");
-  if (begin !== undefined && seconds(begin) === null) fail('"begin" must be a time such as "2s" (no event).');
   const dur = attributes.has("dur") ? seconds(attributes.get("dur")) : null;
-  if (attributes.has("dur") && (dur === null || dur < MIN_CYCLE_SECONDS)) fail(`"dur" must be a time of at least ${MIN_CYCLE_SECONDS}s.`);
+  if (dur !== null && dur < MIN_CYCLE_SECONDS) fail(`"dur" must be a time of at least ${MIN_CYCLE_SECONDS}s.`);
   if (name === "set") {
     if (!attributes.has("to") || !check(attributes.get("to"))) fail('<set> needs a "to" value of the right type.');
     if (repeat !== undefined) fail("<set> can not repeat.");
@@ -200,21 +203,18 @@ function sanitizeSvg(markup, { idPrefix }) {
       animations += 1;
       if (animations > LIMITS.animations) fail(`more than ${LIMITS.animations} animations.`);
       checkAnimation(node, parent);
-      const target = node.name === "animateMotion" ? "motion" : node.attributes.get("attributeName") + (node.attributes.get("type") ?? "");
+      const target = node.name === "animateMotion" ? "motion" : node.attributes.get("attributeName"); // one "transform", whatever its type
       const seen = animated.get(parent) ?? new Set();
       if (seen.has(target)) fail(`two animations of "${target}" on one <${parent.name}>.`);
       animated.set(parent, seen.add(target));
-    } else {
-      for (const [key, value] of node.attributes) {
-        if (key === "id") {
-          if (!/^[a-z][a-z0-9-]{0,30}$/.test(value) || ids.has(value)) fail(`id ${JSON.stringify(value)} is not allowed or used twice.`);
-          ids.add(value);
-          if (node.kind === "gradient") gradients.add(value);
-        } else {
-          if (!ELEMENTS[node.name].attributes[key](value)) fail(`attribute "${key}" of <${node.name}> has a value that is not allowed (${JSON.stringify(value.slice(0, 60))}).`);
-          if (value.startsWith("url(")) references.push(value.slice(5, -1));
-        }
-      }
+    }
+    for (const [key, value] of node.attributes) {
+      if (!ELEMENTS[node.name].attributes[key](value)) fail(`attribute "${key}" of <${node.name}> has a value that is not allowed (${JSON.stringify(value.slice(0, 60))}).`);
+      if (key === "id") {
+        if (ids.has(value)) fail(`id ${JSON.stringify(value)} is used twice.`);
+        ids.add(value);
+        if (node.kind === "gradient") gradients.add(value);
+      } else if (value.startsWith("url(")) references.push(value.slice(5, -1));
     }
     node.children.forEach(child => walk(child, node));
   };
@@ -223,6 +223,7 @@ function sanitizeSvg(markup, { idPrefix }) {
 
   const write = ({ name, attributes, children }) => {
     const written = [...attributes].map(([key, value]) => {
+      if (/["<>&]/.test(value)) fail(`"${key}" can not be written.`); // second line of defence behind the checks
       if (key === "id") return ` id="${idPrefix}-${value}"`;
       return ` ${key}="${value.startsWith("url(#") ? `url(#${idPrefix}-${value.slice(5)}` : value.replace(/\s+/g, " ")}"`;
     }).join("");
@@ -231,4 +232,4 @@ function sanitizeSvg(markup, { idPrefix }) {
   return root.children.map(write).join("");
 }
 
-module.exports = { sanitizeSvg, SvgError, LIMITS };
+module.exports = { sanitizeSvg, SvgError, LIMITS, ELEMENTS };

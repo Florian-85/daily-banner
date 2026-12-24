@@ -3,7 +3,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { sanitizeSvg, SvgError, LIMITS } = require("./lib/sanitize-svg.cjs");
+const { sanitizeSvg, SvgError, LIMITS, ELEMENTS } = require("./lib/sanitize-svg.cjs");
 
 const clean = markup => sanitizeSvg(markup, { idPrefix: "p" });
 const refused = (markup, why) => assert.throws(() => clean(markup), SvgError, `accepted: ${why ?? markup}`);
@@ -67,6 +67,7 @@ test("nothing may flash more than three times per second", () => {
 test("one element gets one animation per attribute, so shifted copies can not flash", () => {
   refused('<rect><set attributeName="opacity" to="0" begin="0s"/><set attributeName="opacity" to="1" begin="0.01s"/></rect>');
   refused('<rect><animate attributeName="opacity" values="1;0" dur="1s"/><animate attributeName="opacity" values="1;0" dur="1s" begin="0.05s"/></rect>');
+  refused('<g><animateTransform attributeName="transform" type="translate" values="0;1" dur="1s"/><animateTransform attributeName="transform" type="scale" values="1;2" dur="1s"/></g>');
   assert.ok(clean('<rect><animate attributeName="opacity" values="1;0" dur="1s"/><animate attributeName="x" values="0;9" dur="1s"/></rect>'));
 });
 
@@ -78,6 +79,33 @@ test("a value built to make a pattern backtrack is refused at once", () => {
   }
   refused(`<rect${" ".repeat(8000)}`, "spaces without an end");
   assert.ok(Date.now() - started < 1000);
+});
+
+// Single quotes let a double quote into a value: no attribute of any element may let it through.
+test("no attribute of any element can break out of its quotes", () => {
+  const holder = { stop: inner => `<linearGradient>${inner}</linearGradient>`, animation: inner => `<rect>${inner}</rect>` };
+  const base = {
+    animate: { attributeName: "opacity", values: "1;0", dur: "2s" },
+    set: { attributeName: "opacity", to: "0" },
+    animateTransform: { attributeName: "transform", type: "scale", values: "1;2", dur: "2s" },
+    animateMotion: { path: "M0,0 L1,1", dur: "2s" },
+  };
+  for (const [name, { kind, attributes }] of Object.entries(ELEMENTS)) {
+    const wrap = holder[kind] ?? (inner => inner);
+    const write = values => wrap(`<${name} ${Object.entries(values).map(([key, value]) => `${key}='${value}'`).join(" ")}/>`);
+    assert.ok(clean(write(base[name] ?? {})), name);
+    for (const key of Object.keys(attributes)) {
+      for (const value of ['x" onload="alert(1)', `${base[name]?.[key] ?? "1"}"`]) refused(write({ ...base[name], [key]: value }), `${name} ${key}`);
+    }
+  }
+});
+
+test("the depth limit counts self-closing elements", () => {
+  const nested = (depth, leaf) => "<g>".repeat(depth) + leaf + "</g>".repeat(depth);
+  for (const leaf of ["<rect/>", "<rect></rect>"]) {
+    assert.ok(clean(nested(LIMITS.depth - 1, leaf)));
+    refused(nested(LIMITS.depth, leaf));
+  }
 });
 
 test("size, depth and element counts are bounded", () => {
