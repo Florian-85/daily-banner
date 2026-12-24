@@ -72,10 +72,16 @@ test("the way back to the start of a loop counts too", () => {
   assert.ok(clean(rect('values="1;0" dur="0.34s"')));
 });
 
-test("a motion path can not go back and forth faster than the limit", () => {
+test("each segment of a motion path takes its share of the time, and that share has a floor", () => {
   const motion = (path, dur) => `<rect><animateMotion path="${path}" dur="${dur}" repeatCount="indefinite"/></rect>`;
-  for (const path of ["M0,0 L9,0 L0,0 L9,0 L0,0", "M0,0 H9 H0 H9 H0", "M0,0 L9 0 0 0 9 0 0 0", "M0,0 l9,0z l9,0z"]) refused(motion(path, "0.34s"), path);
-  assert.ok(clean(motion("M0,0 L9,0", "0.68s")));
+  // Motion is paced: a long segment leaves almost no time to the short ones, whatever the average.
+  refused(motion(`M0,0 L800,0 ${"L820,0 L800,0 ".repeat(4)}L0,0`, "2s"), "long then short");
+  refused(motion("M0,0 L9,0 L0,0 L9,0 L0,0", "0.34s"));
+  refused(motion("M0,0 L9,0 L0,0 L9,0", "2s"), "several segments that do not end where they start");
+  for (const path of ["M", "M0,0", "M0,0 C1,1 2,2 3,3", "M0,0 H9", "M0,0 l9,0", "M0,0 L9,0 M0,0 L9,0"]) refused(motion(path, "9s"), path);
+  assert.ok(clean(motion("M0,0 L9,0", "0.34s")));
+  assert.ok(clean(motion("M0,0 L9,0 L9,9 Z", "2s")));
+  assert.ok(clean(motion("M0,0 L9,0 L0,0", "0.34s")));
 });
 
 test("keyTimes match the values one for one, and <defs> is not animated", () => {

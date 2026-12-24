@@ -12,7 +12,9 @@ from the checked tree, ids renamed with a prefix.
 - Colours are `#RGB`, `#RRGGBB`, `none` or `url(#id)` of a gradient of the same fragment. Times are like `2s` or `500ms`.
 - Limits: 8192 bytes, 200 elements, 40 animations, 12 levels. Numbers are below 10000, except inside path data (`d`, `path`), which is not bounded.
 - Animations: no step shorter than 0.17 s, no cycle shorter than 0.34 s, one animation per attribute of an element.
-  More than two `values` must end where they start, and a motion `path` needs 0.17 s for each of its numbers.
+  More than two `values` must end where they start, and a motion `path` is made of
+  straight lines only (`M x,y L x,y … Z`): each segment must take at least 0.17 s, and several segments must end where
+  they start.
 
 **What it can not see**: several animations with shifted `begin` times can still add up to a flash, on different
 elements or on different attributes of one element (`opacity` and `fill`, for instance), and nothing checks that the

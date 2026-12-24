@@ -27,6 +27,9 @@ const seconds = value => {
   return found ? Number(found[1]) / (found[2] === "ms" ? 1000 : 1) : null;
 };
 const time = value => seconds(value) !== null;
+// A motion path: straight segments only, so that the time each one takes can be computed.
+const POINT = `\\s*${NUMBER}(?:\\s*,\\s*|\\s+)${NUMBER}`;
+const motionPath = whole(`\\s*M${POINT}(?:\\s*L${POINT})+(?:\\s*Z)?\\s*`);
 // What an animated value may be made of; checkAnimation then checks it against the type of its target.
 const animatedValue = whole("[0-9A-Za-z#.,;+\\-%\\s]*");
 const transform = whole(`\\s*(?:(?:translate|scale|rotate|skewX|skewY|matrix)\\(\\s*${NUMBER}(?:(?:\\s*,\\s*|\\s+)${NUMBER}){0,5}\\s*\\)\\s*(?:,\\s*)?)+`);
@@ -142,6 +145,20 @@ function list(value, key, check) {
   return items;
 }
 
+// Motion is paced: each segment takes its share of "dur" by its length, so each share is checked, not their average.
+function checkMotion(path, dur) {
+  if (!motionPath(path)) fail('"path" must be "M x,y" followed by "L x,y" points and an optional "Z".');
+  const coordinates = path.match(new RegExp(NUMBER, "g")).map(Number);
+  const points = [];
+  for (let i = 0; i < coordinates.length; i += 2) points.push(coordinates.slice(i, i + 2));
+  if (path.includes("Z")) points.push(points[0]);
+  const lengths = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1])).filter(Boolean);
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  if (lengths.some(length => (dur * length) / total < MIN_STEP_SECONDS)) fail(`a segment of "path" takes less than ${MIN_STEP_SECONDS}s.`);
+  // As for "values": the jump back to the start must not come on top of a turn.
+  if (lengths.length > 1 && points[0].join() !== points.at(-1).join()) fail('a "path" of several segments must end where it starts.');
+}
+
 // An animation changes one attribute of its parent, with values of that attribute's type, and not too fast.
 function checkAnimation(node, parent) {
   const { name, attributes } = node;
@@ -173,11 +190,8 @@ function checkAnimation(node, parent) {
 
   let steps = 1;
   let items = [];
-  if (name === "animateMotion") {
-    // Each number (or "Z") of the path may be a turn back: none may come faster than a step of "values".
-    const turns = (attributes.get("path").match(/\d*\.?\d+|[Zz]/g) ?? []).length;
-    if (dur / turns < MIN_STEP_SECONDS) fail(`"path" moves faster than ${MIN_STEP_SECONDS}s for each of its numbers.`);
-  } else {
+  if (name === "animateMotion") checkMotion(attributes.get("path"), dur);
+  else {
     for (const key of ["from", "to", "by"]) if (attributes.has(key) && !check(attributes.get(key))) fail(`"${key}" has a value that is not allowed.`);
     if (attributes.has("values")) {
       items = list(attributes.get("values"), "values", check);
