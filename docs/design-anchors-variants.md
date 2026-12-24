@@ -167,9 +167,9 @@ A short "write your first variant in ten minutes" guide and a `CONTRIBUTING.md` 
 ## Safety
 
 An SVG from an unknown author is code. The `svg` layer accepts **only** a fixed allowlist: shapes, paths, groups, gradients,
-`animate`, `animateTransform`, `animateMotion`, `set`. It refuses scripts, event attributes, `foreignObject`, external
-references (`href` to anything but an internal id), `style` with URLs, `image`, filters beyond blur, and any size or
-element count above the budget. Anything else fails CI.
+`animate`, `set`. It refuses scripts, event attributes, `foreignObject`, every `href`, `style`, `image`, every filter, and
+any size or element count above the budget. A fragment has one animation, of appearance only: movement is refused until
+its flicker can be bounded (`docs/svg-safety.md`). Anything else fails CI.
 
 ## Accessibility
 
@@ -325,7 +325,7 @@ The six built-in scenes are data: `packs/<pack>/scenes/<scene>/variants/<variant
 The output is unchanged. Layer types so far: `attach` (assets `santa-hat`, `snow-cap`, `snorkel`), `particles` (`snow`,
 `bats`, `confetti`, `digits`), `overlay` (`water`), `glow` and `motion` (`fall`) on `name.initial`. The drawings themselves
 are still code (`src/lib/layers.cjs`). Not there yet: SVG assets in the catalogue, `scene.json` (date rules stay in
-`pack.json`), the `weighted` policy, and the wiring of the SVG sanitizer (`docs/svg-safety.md`). Pull requests get
+`pack.json`), the `weighted` policy, and the wiring of the SVG sanitizer (written, `docs/svg-safety.md`). Pull requests get
 scene previews as a downloadable artifact. A scene may have several variants:
 the `variants` option chooses `rotate` (default), `by-day` or `fixed:<id>`, and `excludeTags` removes variants by tag.
 Each built-in scene still has one.

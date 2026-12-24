@@ -7,15 +7,30 @@ It does not clean. A fragment is accepted as a whole or refused with the reason,
 from the checked tree, ids renamed with a prefix.
 
 - Elements: `g`, `defs`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `linearGradient`,
-  `radialGradient`, `stop`, `animate`, `animateTransform`, `animateMotion`, `set`.
+  `radialGradient`, `stop`, `animate`, `set`.
 - No text, comment, declaration, entity, namespace, `style`, `class`, `href`, event attribute or filter.
-- Colours are `#RGB`, `#RRGGBB`, `none` or `url(#id)` of a gradient of the same fragment. Times are like `2s` or `500ms`.
-- Limits: 8192 bytes, 200 elements, 40 animations, 12 levels. Numbers are below 10000, except inside path data (`d`, `path`), which is not bounded.
-- Animations: no step shorter than 0.17 s, no cycle shorter than 0.34 s, one animation per attribute of an element.
-  More than two `values` must end where they start, and a motion `path` is made of
-  straight lines only (`M x,y L x,y … Z`): each segment must take at least 0.17 s, and several segments must end where
-  they start.
+- Colours are `#RGB`, `#RRGGBB`, `none` or `url(#id)` of a gradient of the same fragment.
+- Ids are `[a-z][a-z0-9-]{0,30}`. The caller gives an `idPrefix` (`[a-z][a-z0-9-]{0,60}`) and must give each fragment
+  of a banner its own.
+- Times are written like `2s`, `0.5s` or `500ms`: a digit first, at most 4 before the point and 3 after it.
+- Limits: 8192 bytes (as received and as written back), 200 elements, 12 levels, 64 items in `values`. Numbers are below
+  10000, except inside path data (`d`), which is not bounded.
 
-**What it can not see**: several animations with shifted `begin` times can still add up to a flash, on different
-elements or on different attributes of one element (`opacity` and `fill`, for instance), and nothing checks that the
-drawing stays inside the banner. This has to be settled before the engine accepts such SVG.
+## Flashing
+
+No accepted fragment can flash more than three times per second. The rules refuse rather than compute:
+
+- **One animation in the whole fragment**, so that shifted animations can not add up.
+- It changes `opacity`, `fill`, `stroke` or `stop-color` (opacity from 0 to 1, plain colours, not `none`). Nothing moves
+  or changes shape: a striped drawing that moves flickers at any speed, so `animateTransform` and `animateMotion` are
+  refused. `fill-opacity`, `stroke-opacity` and `stop-opacity` are refused too: stacked shapes can make them brighten
+  and darken within one step.
+- No step shorter than 0.5 s. More than two `values` must end where they start, written the same way (`1` and `1.0`
+  differ). `repeatCount` is a whole number or `indefinite`.
+
+Why this is enough: during a step the rendered colour moves in a straight line, so its luminance dips once at most, and
+any one second touches three steps at most.
+
+**What this does not cover**: the limit holds for one fragment. A banner that holds several fragments, or a fragment next
+to the banner's own animations, can still add up: the engine has to settle that before it accepts such SVG. Nothing
+checks either that the drawing stays inside the banner.
