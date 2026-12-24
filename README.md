@@ -210,6 +210,7 @@ Not yet. See [the study](docs/web-option-cloudflare.md) and the open issue about
 ## More
 
 - [Customization](docs/customization.md) · [Design: anchors, variants, fonts, assets](docs/design-anchors-variants.md) · [Web option study](docs/web-option-cloudflare.md) · [Publication checklist](docs/publication-checklist.md)
+- [Gallery](https://florian-85.github.io/daily-banner/): every scene variant, searchable, and the banner of any day
 - [Origin of the code](docs/export-from-homelab.md) · [Credits](CREDITS.md)
 - Tests: `npm test` (offline, no dependency).
 ## License
