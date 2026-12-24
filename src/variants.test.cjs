@@ -29,8 +29,8 @@ function packsWith(files) {
 
 test("the built-in scenes all come from variant files of the packs", () => {
   assert.deepEqual([...SCENE_IDS].sort(), ["april-fools", "birthday", "halloween", "new-year", "noel", "pi"]);
-  assert.deepEqual(SCENES.noel.requires, ["name.initial"]);
-  assert.deepEqual(SCENES.halloween.tags, ["scary"]);
+  assert.deepEqual(SCENES.noel.variants[0].requires, ["name.initial"]);
+  assert.deepEqual(SCENES.halloween.variants[0].tags, ["scary"]);
 });
 
 test("a valid variant loads", () => {
@@ -70,9 +70,16 @@ test("a broken variant is refused with a message that names the file", () => {
 test("a scene folder without variants is refused with a clear message", () => {
   const root = packsWith({});
   fs.mkdirSync(path.join(root, "p", "scenes", "demo"), { recursive: true });
-  assert.throws(() => loadScenes(root), /one variant/);
+  assert.throws(() => loadScenes(root), /no variant/);
 });
 
-test("two variants of one scene are refused until a selection policy exists", () => {
-  assert.throws(() => loadScenes(packsWith({ "demo/plain": valid(), "demo/second": { ...valid(), id: "second" } })), /one variant/);
+test("a scene can have several variants, in a stable order", () => {
+  const scenes = loadScenes(packsWith({ "demo/second": { ...valid(), id: "second" }, "demo/plain": valid() }));
+  assert.deepEqual(scenes.demo.variants.map(variant => variant.id), ["plain", "second"]);
+});
+
+test("two packs may not give the same variant of a scene", () => {
+  const root = packsWith({ "demo/plain": valid() });
+  fs.cpSync(path.join(root, "p"), path.join(root, "q"), { recursive: true });
+  assert.throws(() => loadScenes(root), /plain\.json.*already/);
 });

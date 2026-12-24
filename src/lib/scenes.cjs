@@ -8,17 +8,21 @@ const { WATER_LINE, WIDTH, HEIGHT } = require("./layers.cjs");
 const SCENES = loadScenes();
 const SCENE_IDS = Object.keys(SCENES);
 
-function phrasesFor(scene, lang, base) {
-  const extra = SCENES[scene]?.phrases[lang];
+// The words used in "excludeTags": the vocabulary of the design document and whatever the variants carry.
+const TAGS = [...new Set(["violence", "religious", "humor", "calm", "scary", "brand-reference",
+  ...Object.values(SCENES).flatMap(scene => scene.variants.flatMap(variant => variant.tags))])].sort();
+
+// "variant" is one definition of SCENES[id].variants, or null for an ordinary day.
+function phrasesFor(variant, lang, base) {
+  const extra = variant?.phrases[lang];
   if (!extra) return base;
-  return SCENES[scene].mode === "replace" ? extra : [...extra, ...base];
+  return variant.mode === "replace" ? extra : [...extra, ...base];
 }
 
 // Draws one group of layers; each layer receives the same context.
-function drawLayers(scene, group, context) {
-  const definition = SCENES[scene];
-  if (!definition) return "";
-  return definition[group].map(layer => layer({ ...context, random: createRandom(definition.seed) })).join("");
+function drawLayers(variant, group, context) {
+  if (!variant) return "";
+  return variant[group].map(layer => layer({ ...context, random: createRandom(variant.seed) })).join("");
 }
 
-module.exports = { SCENES, SCENE_IDS, phrasesFor, drawLayers, WATER_LINE, WIDTH, HEIGHT, star };
+module.exports = { SCENES, SCENE_IDS, TAGS, phrasesFor, drawLayers, WATER_LINE, WIDTH, HEIGHT, star };

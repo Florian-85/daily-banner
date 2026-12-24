@@ -124,6 +124,7 @@ with the animation paused at a given second. The real banner is an animated SVG:
 | `textBackend` | `"auto"` | `"embedded"`, `"system"` |
 | `timezone` | `"UTC"` | `"Europe/Paris"` |
 | `exclude` | `[]` | `["halloween"]` |
+| `excludeTags` | `[]` | `["scary"]` |
 | `days` | `[]` | `[{ "date": "04-19", "scene": "birthday" }]` |
 
 Themes, scenes, packs, your own mascot: [docs/customization.md](docs/customization.md).
