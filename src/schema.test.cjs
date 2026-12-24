@@ -9,7 +9,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { loadScenes } = require("./lib/variants.cjs");
-const { ASSETS, PARTICLES, OVERLAYS } = require("./lib/layers.cjs");
+const { ASSETS, PARTICLES, OVERLAYS, NAME_EFFECTS } = require("./lib/layers.cjs");
+const { LANGUAGES } = require("./lib/config.cjs");
 
 const root = path.join(__dirname, "..");
 const schema = JSON.parse(fs.readFileSync(path.join(root, "schema", "scene-variant.schema.json"), "utf8"));
@@ -58,11 +59,13 @@ test("every built-in variant follows the schema and points to it", () => {
   }
 });
 
-test("the schema lists the same particles, overlays and assets as the engine", () => {
+test("the schema lists the same particles, overlays, assets, effects and languages as the engine", () => {
   const options = schema.$defs.layer.oneOf.map(option => option.properties);
   assert.deepEqual(options.find(p => p.type.const === "particles").kind.enum, Object.keys(PARTICLES));
   assert.deepEqual(options.find(p => p.type.const === "overlay").kind.enum, Object.keys(OVERLAYS));
   assert.deepEqual(options.filter(p => p.type.const === "attach").map(p => [p.asset.const, p.target.const]), Object.entries(ASSETS).map(([id, asset]) => [id, asset.target]));
+  assert.deepEqual(schema.properties.layers.contains.properties.type.enum, Object.keys(NAME_EFFECTS));
+  assert.deepEqual(Object.keys(schema.properties.text.properties.phrases.properties), LANGUAGES);
 });
 
 const good = () => ({
@@ -128,6 +131,9 @@ test("a file where the variants folder should be is explained", () => {
   fs.rmSync(variants, { recursive: true });
   fs.writeFileSync(variants, "");
   assert.throws(() => loadScenes(directory), /^Error: Scene "demo" has no variant/);
+  fs.rmSync(path.join(directory, "p", "scenes"), { recursive: true });
+  fs.writeFileSync(path.join(directory, "p", "scenes"), "");
+  assert.deepEqual(Object.keys(loadScenes(directory)), []);
 });
 
 test("the same variant in two packs names both files", () => {

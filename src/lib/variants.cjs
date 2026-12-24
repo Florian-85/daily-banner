@@ -87,7 +87,8 @@ function readVariant(file, scene) {
   return out;
 }
 
-const folders = directory => (fs.existsSync(directory) ? fs.readdirSync(directory, { withFileTypes: true }) : [])
+const isDirectory = directory => Boolean(fs.statSync(directory, { throwIfNoEntry: false })?.isDirectory());
+const folders = directory => (isDirectory(directory) ? fs.readdirSync(directory, { withFileTypes: true }) : [])
   .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
 
 // { sceneId: { variants: [definition] } }, in a stable order (pack, then scene, then variant id).
@@ -104,7 +105,7 @@ function loadScenes(packsDir = PACKS_DIR) {
     for (const scene of folders(root)) {
       checkName(scene, path.join(root, scene));
       const directory = path.join(root, scene, "variants");
-      const files = fs.statSync(directory, { throwIfNoEntry: false })?.isDirectory() ? fs.readdirSync(directory).filter(name => name.endsWith(".json")).sort() : [];
+      const files = isDirectory(directory) ? fs.readdirSync(directory).filter(name => name.endsWith(".json")).sort() : [];
       if (!files.length) throw new Error(`Scene "${scene}" has no variant (${directory}).`);
       scenes[scene] ??= { variants: [] };
       for (const file of files) {
