@@ -5,7 +5,7 @@
 const { FONT, NS, esc, num, keyframes } = require("./svg.cjs");
 const { createText } = require("./text.cjs");
 const { layoutName } = require("./layout.cjs");
-const { phrasesFor, drawLayers, SCENES, WATER_LINE, WIDTH, HEIGHT } = require("./scenes.cjs");
+const { phrasesFor, drawLayers, WATER_LINE, WIDTH, HEIGHT } = require("./scenes.cjs");
 
 const SLOT_SECONDS = 7;
 const TEXT_X = 50;
@@ -53,9 +53,8 @@ function nameMarkup(T, layout, effect, dark, textEngine) {
   return out.join("");
 }
 
-// config: validated configuration; options: { scene, phrases (already ordered), T, dark, mascot, dayOfYear }
-function banner(T, { config, scene = null, phrases, mascot, dark }) {
-  const shape = SCENES[scene] ? scene : null;
+// config: validated configuration; variant: the scene variant of the day or null; phrases: already ordered.
+function banner(T, { config, variant = null, phrases, mascot, dark }) {
   const textEngine = createText({ font: config.font, backend: config.textBackend });
   const layout = layoutName(config.name, { highlight: config.highlight, maxWidth: mascot ? 610 : 800, text: textEngine });
   const phraseWidth = phrase => Math.min(textEngine.measure(phrase, 23), MAX_TEXT_WIDTH);
@@ -87,9 +86,9 @@ function banner(T, { config, scene = null, phrases, mascot, dark }) {
     `<rect x="0.5" y="0.5" width="899" height="239" rx="12" fill="url(#g)" stroke="${T.border}"/>`,
     '<rect x="1" y="1" width="898" height="238" rx="12" fill="url(#dots)" opacity="0.55"/>',
     '<rect x="1" y="1" width="898" height="238" rx="12" fill="url(#glow)"/>');
-  if (shape) out.push(drawLayers(shape, "behind", context));
-  out.push(nameMarkup(T, layout, SCENES[shape]?.nameEffect, dark, textEngine));
-  if (shape) out.push(drawLayers(shape, "onName", context));
+  if (variant) out.push(drawLayers(variant, "behind", context));
+  out.push(nameMarkup(T, layout, variant?.nameEffect, dark, textEngine));
+  if (variant) out.push(drawLayers(variant, "onName", context));
   phrases.forEach((phrase, i) => {
     out.push(textEngine.draw({ text: phrase, x: TEXT_X, y: 142, size: 23, fill: T.accent, maxWidth: MAX_TEXT_WIDTH, attributes: `clip-path="url(#ph${i})"` }).markup);
   });
@@ -102,9 +101,9 @@ function banner(T, { config, scene = null, phrases, mascot, dark }) {
   }
   if (mascot) {
     out.push(`<g transform="translate(${MASCOT.x},${MASCOT.y}) scale(${MASCOT.scale})">${mascot.svg(T)}</g>`);
-    if (shape) out.push(drawLayers(shape, "onMascot", context));
+    if (variant) out.push(drawLayers(variant, "onMascot", context));
   }
-  if (shape) out.push(drawLayers(shape, "overlay", context));
+  if (variant) out.push(drawLayers(variant, "overlay", context));
   out[glyphSlot] = textEngine.defs();
   out.push("</svg>");
   return out.join("\n");

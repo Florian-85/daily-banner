@@ -11,7 +11,7 @@ const MAIN_THEMES = ["dark", "light"];
 const { FONT_IDS, BACKENDS } = require("./text.cjs");
 
 const LIMITS = { name: 32, headlineCount: 8, headline: 48, subtitle: 70, location: 24, alt: 200, days: 40 };
-const KEYS = ["$schema", "name", "highlight", "headline", "subtitle", "location", "lang", "theme", "mascot", "font", "textBackend", "packs", "exclude", "days", "surprise", "timezone", "alt"];
+const KEYS = ["$schema", "name", "highlight", "headline", "subtitle", "location", "lang", "theme", "mascot", "font", "textBackend", "packs", "exclude", "excludeTags", "variants", "days", "surprise", "timezone", "alt"];
 
 const DEFAULTS = {
   highlight: "last",
@@ -25,6 +25,8 @@ const DEFAULTS = {
   textBackend: "auto",
   packs: ["core", "geek-days"],
   exclude: [],
+  excludeTags: [],
+  variants: {},
   days: [],
   surprise: true,
   timezone: "UTC",
@@ -109,6 +111,17 @@ function validate(input, { directory = process.cwd() } = {}) {
   }
   if (input.packs !== undefined) config.packs = textList(input.packs, "packs", { max: 40, count: 10 });
   if (input.exclude !== undefined) config.exclude = textList(input.exclude, "exclude", { max: 40, count: 40 });
+  if (input.excludeTags !== undefined) config.excludeTags = textList(input.excludeTags, "excludeTags", { max: 40, count: 20 });
+  if (input.variants !== undefined) {
+    const variants = input.variants;
+    if (!variants || typeof variants !== "object" || Array.isArray(variants)) fail('"variants" must look like { "halloween": "rotate" }.');
+    for (const [scene, policy] of Object.entries(variants)) {
+      if (typeof policy !== "string" || !/^(rotate|by-day|fixed:[a-z][a-z0-9-]{0,40})$/.test(policy)) {
+        fail(`"variants.${scene}" must be "rotate", "by-day" or "fixed:<variant>" (got ${JSON.stringify(policy)}).`);
+      }
+    }
+    config.variants = { ...variants };
+  }
   if (input.days !== undefined) {
     if (!Array.isArray(input.days)) fail('"days" must be a list, for example [{ "date": "03-14", "scene": "pi" }].');
     if (input.days.length > LIMITS.days) fail(`"days" has ${input.days.length} entries, ${LIMITS.days} at most.`);

@@ -9,6 +9,7 @@ const { ASSETS, PARTICLES, OVERLAYS, NAME_EFFECTS } = require("./layers.cjs");
 
 const PACKS_DIR = path.join(__dirname, "..", "..", "packs");
 const SLUG = /^[a-z][a-z0-9-]{0,40}$/;
+const TAG = /^[a-z][a-z0-9-]{0,39}$/; // as long as an entry of "excludeTags" may be
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
 const KEYS = ["id", "scene", "name", "author", "tags", "requires", "seed", "text", "layers"];
 
@@ -65,7 +66,7 @@ function readVariant(file, scene) {
   if (!SLUG.test(variant.id ?? "") || variant.id !== path.basename(file, ".json")) fail('"id" must be the name of the file.');
   if (variant.scene !== scene) fail('"scene" must be the name of its folder.');
   if (typeof variant.name !== "string" || typeof variant.author !== "string") fail('"name" and "author" are required.');
-  if (!strings(variant.tags, SLUG)) fail('"tags" must be a list of words.');
+  if (!strings(variant.tags, TAG)) fail('"tags" must be a list of words.');
   if (!strings(variant.requires, /^(name|mascot)\.[a-z][a-z0-9-]*$/)) fail('"requires" must be a list of anchors.');
   if (!Number.isInteger(variant.seed)) fail('"seed" must be a whole number.');
   if (!isObject(variant.text)) fail('"text" must be an object.');
@@ -77,7 +78,7 @@ function readVariant(file, scene) {
   }
   only(phrases, LANGUAGES, fail, '"phrases"');
   if (!Array.isArray(variant.layers) || !variant.layers.length) fail('"layers" must be a non-empty list.');
-  const out = { tags: variant.tags, requires: variant.requires, mode, seed: variant.seed, phrases, behind: [], onName: [], onMascot: [], overlay: [] };
+  const out = { id: variant.id, tags: variant.tags, requires: variant.requires, mode, seed: variant.seed, phrases, behind: [], onName: [], onMascot: [], overlay: [] };
   for (const layer of variant.layers) addLayer(out, layer, fail);
   return out;
 }
@@ -85,7 +86,7 @@ function readVariant(file, scene) {
 const folders = directory => (fs.existsSync(directory) ? fs.readdirSync(directory, { withFileTypes: true }) : [])
   .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
 
-// { sceneId: definition }, in a stable order (pack, then scene).
+// { sceneId: { variants: [definition] } }, in a stable order (pack, then scene, then variant id).
 function loadScenes(packsDir = PACKS_DIR) {
   const scenes = {};
   for (const pack of folders(packsDir)) {
@@ -93,11 +94,32 @@ function loadScenes(packsDir = PACKS_DIR) {
     for (const scene of folders(root)) {
       const directory = path.join(root, scene, "variants");
       const files = fs.existsSync(directory) ? fs.readdirSync(directory).filter(name => name.endsWith(".json")).sort() : [];
-      if (files.length !== 1 || Object.hasOwn(scenes, scene)) throw new Error(`Scene "${scene}" must have exactly one variant for now (${directory}).`);
-      scenes[scene] = readVariant(path.join(directory, files[0]), scene);
+      if (!files.length) throw new Error(`Scene "${scene}" has no variant (${directory}).`);
+      if (!Object.hasOwn(scenes, scene)) scenes[scene] = { variants: [] };
+      for (const file of files) {
+        const variant = readVariant(path.join(directory, file), scene);
+        if (scenes[scene].variants.some(other => other.id === variant.id)) {
+          throw new Error(`Scene variant ${path.join(directory, file)}: scene "${scene}" already has a variant "${variant.id}" in another pack.`);
+        }
+        scenes[scene].variants.push(variant);
+      }
     }
   }
+  for (const { variants } of Object.values(scenes)) variants.sort((a, b) => (a.id < b.id ? -1 : 1));
   return scenes;
 }
 
-module.exports = { loadScenes };
+// Chooses one variant, without stored state. dayNumber counts days without restarting on January 1.
+// policy: "rotate" (by year, default), "by-day" or "fixed:<id>".
+// Excluded tags remove variants, except the one the owner fixed; when nothing is left there is no scene,
+// unless the owner asked for this scene (explicit): their request wins.
+function pickVariant(variants, { policy = "rotate", year, dayNumber, excludeTags = [], explicit = false }) {
+  if (policy.startsWith("fixed:")) return variants.find(variant => variant.id === policy.slice(6)) ?? null;
+  let allowed = variants.filter(variant => !variant.tags.some(tag => excludeTags.includes(tag)));
+  if (!allowed.length && explicit) allowed = variants;
+  if (!allowed.length) return null;
+  const step = policy === "by-day" ? dayNumber : year; // negative before 1970
+  return allowed[((step % allowed.length) + allowed.length) % allowed.length];
+}
+
+module.exports = { loadScenes, pickVariant };
