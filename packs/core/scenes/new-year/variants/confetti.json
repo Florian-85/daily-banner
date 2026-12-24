@@ -5,6 +5,10 @@
   "name": "Confetti",
   "author": "florian-85",
   "tags": ["calm"],
+  "keywords": {
+    "en": ["new year", "party", "celebration", "cheerful", "midnight", "confetti", "multicolor"],
+    "fr": ["nouvel an", "fête", "célébration", "joyeux", "réveillon", "confettis", "multicolore"]
+  },
   "requires": [],
   "seed": 7,
   "text": { "mode": "prefix", "phrases": { "en": ["Happy New Year!"], "fr": ["Bonne année !"] } },

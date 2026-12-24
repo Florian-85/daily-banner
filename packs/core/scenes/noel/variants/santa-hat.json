@@ -5,6 +5,10 @@
   "name": "Santa hat",
   "author": "florian-85",
   "tags": ["calm","religious-origin"],
+  "keywords": {
+    "en": ["christmas", "holidays", "winter", "cosy", "santa hat", "snow", "red", "white"],
+    "fr": ["noël", "fêtes", "hiver", "chaleureux", "bonnet de père Noël", "neige", "rouge", "blanc"]
+  },
   "requires": ["name.initial"],
   "seed": 3,
   "text": { "mode": "prefix", "phrases": { "en": ["Merry Christmas!", "Happy holidays!"], "fr": ["Joyeux Noël !", "Joyeuses fêtes !"] } },
