@@ -328,7 +328,7 @@ are still code (`src/lib/layers.cjs`). Not there yet: SVG assets in the catalogu
 `pack.json`), the `weighted` policy, and the wiring of the SVG sanitizer (written, `docs/svg-safety.md`). Pull requests get
 scene previews as a downloadable artifact. A scene may have several variants:
 the `variants` option chooses `rotate` (default), `by-day` or `fixed:<id>`, and `excludeTags` removes variants by tag.
-Each built-in scene still has one.
+Each built-in scene still has one. `npm run build:gallery` writes the gallery page locally; it is not published.
 
 ## Open questions
 

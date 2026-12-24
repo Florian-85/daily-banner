@@ -82,7 +82,7 @@ function readVariant(file, scene) {
   }
   only(phrases, LANGUAGES, fail, '"phrases"');
   if (!Array.isArray(variant.layers) || !variant.layers.length) fail('"layers" must be a non-empty list.');
-  const out = { id: variant.id, tags: variant.tags, requires: variant.requires, mode, seed: variant.seed, phrases, behind: [], onName: [], onMascot: [], overlay: [] };
+  const out = { id: variant.id, name: variant.name, author: variant.author, tags: variant.tags, requires: variant.requires, mode, seed: variant.seed, phrases, behind: [], onName: [], onMascot: [], overlay: [] };
   for (const layer of variant.layers) addLayer(out, layer, fail);
   return out;
 }
