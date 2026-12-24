@@ -11,6 +11,7 @@
     "build:sample": "node bin/daily-banner.cjs generate --config examples/daily-banner.json --out out --date 2026-02-10",
     "build:examples": "node scripts/build-examples.cjs",
     "build:previews": "node scripts/build-previews.cjs",
+    "build:gallery": "node scripts/build-gallery.cjs",
     "build:fonts": "node scripts/build-fonts.cjs"
   },
   "engines": { "node": ">=20" }

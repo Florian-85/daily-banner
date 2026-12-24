@@ -30,3 +30,9 @@ A variant has one `glow` or `motion` layer at most. Nothing else is accepted: no
 `npm run build:previews` draws every variant into `out/previews/` (open `index.html`): a short name, a long one, a
 non-Latin one and another mascot, in two languages and four themes. Each pull request builds them too, as the
 `scene-previews` artifact of the `Tests` run, kept 7 days.
+
+## Gallery
+
+`npm run build:gallery` writes a static page into `out/gallery/`: every variant with its author, tags and the built-in
+mascots it works with, and the banner of each day of the year (`npm run build:gallery -- 2027` for another one). It
+only writes files; publishing them is a separate choice.
