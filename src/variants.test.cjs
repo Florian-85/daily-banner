@@ -22,6 +22,7 @@ function packsWith(files) {
     const [scene, variant] = key.split("/");
     const folder = path.join(root, "p", "scenes", scene, "variants");
     fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(root, "p", "pack.json"), "{}");
     fs.writeFileSync(path.join(folder, `${variant}.json`), typeof content === "string" ? content : JSON.stringify(content));
   }
   return root;
@@ -71,6 +72,7 @@ test("a broken variant is refused with a message that names the file", () => {
 test("a scene folder without variants is refused with a clear message", () => {
   const root = packsWith({});
   fs.mkdirSync(path.join(root, "p", "scenes", "demo"), { recursive: true });
+  fs.writeFileSync(path.join(root, "p", "pack.json"), "{}");
   assert.throws(() => loadScenes(root), /no variant/);
 });
 

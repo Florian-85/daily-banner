@@ -11,6 +11,7 @@ fs.mkdirSync(out, { recursive: true });
 const shots = [
   ["default", "2026-02-10", undefined, ["dark", "light"]],
   ["christmas", "2026-12-25", "noel", ["dark"]],
+  ["new-year", "2026-01-01", "new-year", ["dark"]],
   ["halloween", "2026-10-31", "halloween", ["dark"]],
   ["april-fools", "2026-04-01", "april-fools", ["dark"]],
   ["birthday", "2026-03-03", "birthday", ["dark"]],

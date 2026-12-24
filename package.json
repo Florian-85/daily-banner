@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "private": true,
   "bin": { "daily-banner": "bin/daily-banner.cjs" },
-  "files": ["bin", "src", "packs", "fonts", "action.yml", "scripts", "examples", "docs", "LICENSE", "TRADEMARK.md"],
+  "files": ["bin", "src", "packs", "schema", "fonts", "action.yml", "scripts", "examples", "docs", "LICENSE", "TRADEMARK.md"],
   "scripts": {
     "test": "node --test src/*.test.cjs",
     "build:sample": "node bin/daily-banner.cjs generate --config examples/daily-banner.json --out out --date 2026-02-10",

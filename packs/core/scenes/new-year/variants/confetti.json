@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../../../schema/scene-variant.schema.json",
   "id": "confetti",
   "scene": "new-year",
   "name": "Confetti",

@@ -10,8 +10,11 @@ const { ASSETS, PARTICLES, OVERLAYS, NAME_EFFECTS } = require("./layers.cjs");
 const PACKS_DIR = path.join(__dirname, "..", "..", "packs");
 const SLUG = /^[a-z][a-z0-9-]{0,40}$/;
 const TAG = /^[a-z][a-z0-9-]{0,39}$/; // as long as an entry of "excludeTags" may be
+const ANCHOR = /^(name\.(initial|end)|mascot\.[a-z][a-z0-9-]{0,30})$/; // name anchors are those layout.cjs publishes
+// One line of text that is not blank: names, authors and phrases.
+const LINE = /^(?=.*\S)[^\p{Cc}\p{Zl}\p{Zp}]{1,48}$/u;
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
-const KEYS = ["id", "scene", "name", "author", "tags", "requires", "seed", "text", "layers"];
+const KEYS = ["$schema", "id", "scene", "name", "author", "tags", "requires", "seed", "text", "layers"];
 
 const has = (table, key) => typeof key === "string" && Object.hasOwn(table, key);
 const isObject = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -65,14 +68,15 @@ function readVariant(file, scene) {
   only(variant, KEYS, fail, "the variant");
   if (!SLUG.test(variant.id ?? "") || variant.id !== path.basename(file, ".json")) fail('"id" must be the name of the file.');
   if (variant.scene !== scene) fail('"scene" must be the name of its folder.');
-  if (typeof variant.name !== "string" || typeof variant.author !== "string") fail('"name" and "author" are required.');
+  for (const key of ["name", "author"]) if (typeof variant[key] !== "string" || !LINE.test(variant[key])) fail(`"${key}" must be one line of 1 to 48 characters.`);
+  if (variant.$schema !== undefined && typeof variant.$schema !== "string") fail('"$schema" must be a path.');
   if (!strings(variant.tags, TAG)) fail('"tags" must be a list of words.');
-  if (!strings(variant.requires, /^(name|mascot)\.[a-z][a-z0-9-]*$/)) fail('"requires" must be a list of anchors.');
+  if (!strings(variant.requires, ANCHOR)) fail('"requires" must be a list of anchors: "name.initial", "name.end" or "mascot.<anchor>".');
   if (!Number.isInteger(variant.seed)) fail('"seed" must be a whole number.');
   if (!isObject(variant.text)) fail('"text" must be an object.');
   only(variant.text, ["mode", "phrases"], fail, '"text"');
   const { mode, phrases } = variant.text;
-  const list = value => strings(value, /^[^\p{Cc}\p{Zl}\p{Zp}]{1,48}$/u) && value.length > 0 && value.every(phrase => phrase.trim());
+  const list = value => strings(value, LINE) && value.length > 0;
   if (!["prefix", "replace"].includes(mode) || !isObject(phrases) || !Object.keys(phrases).length || !Object.values(phrases).every(list)) {
     fail('"text" needs a "mode" ("prefix" or "replace") and at least one phrase per language.');
   }
@@ -88,19 +92,27 @@ const folders = directory => (fs.existsSync(directory) ? fs.readdirSync(director
 
 // { sceneId: { variants: [definition] } }, in a stable order (pack, then scene, then variant id).
 function loadScenes(packsDir = PACKS_DIR) {
-  const scenes = {};
-  for (const pack of folders(packsDir)) {
+  const scenes = Object.create(null); // a scene may be called "constructor" without surprises
+  const sources = new Map();
+  const checkName = (name, directory) => {
+    if (!SLUG.test(name)) throw new Error(`Scene folder ${directory}: "${name}" must be lowercase letters, digits and dashes.`);
+  };
+  // Like packs.cjs, a folder is a pack when it has a pack.json.
+  for (const pack of folders(packsDir).filter(name => fs.existsSync(path.join(packsDir, name, "pack.json")))) {
+    checkName(pack, path.join(packsDir, pack));
     const root = path.join(packsDir, pack, "scenes");
     for (const scene of folders(root)) {
+      checkName(scene, path.join(root, scene));
       const directory = path.join(root, scene, "variants");
       const files = fs.existsSync(directory) ? fs.readdirSync(directory).filter(name => name.endsWith(".json")).sort() : [];
       if (!files.length) throw new Error(`Scene "${scene}" has no variant (${directory}).`);
-      if (!Object.hasOwn(scenes, scene)) scenes[scene] = { variants: [] };
+      scenes[scene] ??= { variants: [] };
       for (const file of files) {
-        const variant = readVariant(path.join(directory, file), scene);
-        if (scenes[scene].variants.some(other => other.id === variant.id)) {
-          throw new Error(`Scene variant ${path.join(directory, file)}: scene "${scene}" already has a variant "${variant.id}" in another pack.`);
-        }
+        const source = path.join(directory, file);
+        const variant = readVariant(source, scene);
+        const key = `${scene}/${variant.id}`;
+        if (sources.has(key)) throw new Error(`Scene variant ${source}: scene "${scene}" already has a variant "${variant.id}", in ${sources.get(key)}.`);
+        sources.set(key, source);
         scenes[scene].variants.push(variant);
       }
     }

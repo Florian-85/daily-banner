@@ -5,7 +5,17 @@ const { createRandom, star } = require("./svg.cjs");
 const { loadScenes } = require("./variants.cjs");
 const { WATER_LINE, WIDTH, HEIGHT } = require("./layers.cjs");
 
-const SCENES = loadScenes();
+// A broken variant must not break "--help": the error is kept and raised when the scenes are needed.
+let SCENES = Object.create(null);
+let loadError = null;
+try {
+  SCENES = loadScenes();
+} catch (error) {
+  loadError = error;
+}
+function assertScenes() {
+  if (loadError) throw loadError;
+}
 const SCENE_IDS = Object.keys(SCENES);
 
 // The words used in "excludeTags": the vocabulary of the design document and whatever the variants carry.
@@ -25,4 +35,4 @@ function drawLayers(variant, group, context) {
   return variant[group].map(layer => layer({ ...context, random: createRandom(variant.seed) })).join("");
 }
 
-module.exports = { SCENES, SCENE_IDS, TAGS, phrasesFor, drawLayers, WATER_LINE, WIDTH, HEIGHT, star };
+module.exports = { SCENES, SCENE_IDS, assertScenes, TAGS, phrasesFor, drawLayers, WATER_LINE, WIDTH, HEIGHT, star };
