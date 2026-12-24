@@ -27,6 +27,26 @@ jobs:
           count="$(find out -name '*.svg' | wc -l)"
           test "$count" -eq 3 || { echo "::error::Expected 3 SVG files, got $count"; exit 1; }
 
+      # Every variant on difficult names, two languages and four themes, for the reviewer to download.
+      - name: Build the scene previews
+        if: github.event_name == 'pull_request'
+        run: npm run build:previews
+
+      - name: Upload the scene previews
+        if: github.event_name == 'pull_request'
+        id: previews
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scene-previews
+          path: out/previews
+          retention-days: 7
+
+      - name: Link the previews in the run summary
+        if: github.event_name == 'pull_request'
+        env:
+          URL: ${{ steps.previews.outputs.artifact-url }}
+        run: echo "Scene previews (download, then open index.html) - $URL" >> "$GITHUB_STEP_SUMMARY"
+
   # The same steps a user's workflow runs, using the action from this very checkout.
   action:
     runs-on: ubuntu-24.04

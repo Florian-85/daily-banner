@@ -24,3 +24,9 @@ editor to it with `"$schema"`. `npm test` loads every variant and checks it agai
 | `motion` | `target`: `name.initial`; `kind`: `fall` |
 
 A variant has one `glow` or `motion` layer at most. Nothing else is accepted: no code, no free SVG, no coordinates.
+
+## Previews
+
+`npm run build:previews` draws every variant into `out/previews/` (open `index.html`): a short name, a long one, a
+non-Latin one and another mascot, in two languages and four themes. Each pull request builds them too, as the
+`scene-previews` artifact of the `Tests` run, kept 7 days.

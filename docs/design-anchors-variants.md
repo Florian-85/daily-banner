@@ -325,7 +325,8 @@ The six built-in scenes are data: `packs/<pack>/scenes/<scene>/variants/<variant
 The output is unchanged. Layer types so far: `attach` (assets `santa-hat`, `snow-cap`, `snorkel`), `particles` (`snow`,
 `bats`, `confetti`, `digits`), `overlay` (`water`), `glow` and `motion` (`fall`) on `name.initial`. The drawings themselves
 are still code (`src/lib/layers.cjs`). Not there yet: SVG assets in the catalogue, `scene.json` (date rules stay in
-`pack.json`), the `weighted` policy, the sanitizer and CI previews. A scene may have several variants:
+`pack.json`), the `weighted` policy, and the wiring of the SVG sanitizer (`docs/svg-safety.md`). Pull requests get
+scene previews as a downloadable artifact. A scene may have several variants:
 the `variants` option chooses `rotate` (default), `by-day` or `fixed:<id>`, and `excludeTags` removes variants by tag.
 Each built-in scene still has one.
 
