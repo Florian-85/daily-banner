@@ -104,7 +104,7 @@ function loadScenes(packsDir = PACKS_DIR) {
     for (const scene of folders(root)) {
       checkName(scene, path.join(root, scene));
       const directory = path.join(root, scene, "variants");
-      const files = fs.existsSync(directory) ? fs.readdirSync(directory).filter(name => name.endsWith(".json")).sort() : [];
+      const files = fs.statSync(directory, { throwIfNoEntry: false })?.isDirectory() ? fs.readdirSync(directory).filter(name => name.endsWith(".json")).sort() : [];
       if (!files.length) throw new Error(`Scene "${scene}" has no variant (${directory}).`);
       scenes[scene] ??= { variants: [] };
       for (const file of files) {

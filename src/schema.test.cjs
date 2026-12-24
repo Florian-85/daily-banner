@@ -32,6 +32,12 @@ function valid(value, node) {
       case "minProperties": return !isObject || Object.keys(value).length >= rule;
       case "minItems": return !Array.isArray(value) || value.length >= rule;
       case "items": return !Array.isArray(value) || value.every(item => valid(item, rule));
+      case "contains": {
+        if (!Array.isArray(value)) return true;
+        const count = value.filter(item => valid(item, rule)).length;
+        return count >= (node.minContains ?? 1) && count <= (node.maxContains ?? Infinity);
+      }
+      case "minContains": case "maxContains": return true; // read with "contains"
       case "oneOf": return rule.filter(child => valid(value, child)).length === 1;
       default: throw new Error(`keyword not checked by this test: ${keyword}`);
     }
@@ -43,7 +49,8 @@ const variantFiles = () => fs.readdirSync(path.join(root, "packs"), { recursive:
 
 test("every built-in variant follows the schema and points to it", () => {
   const files = variantFiles();
-  assert.equal(files.length, 6);
+  const ids = files.map(file => path.basename(file, ".json"));
+  for (const id of ["santa-hat", "bats", "confetti", "falling-letter", "snorkel", "digit-rain"]) assert.ok(ids.includes(id), id);
   for (const file of files) {
     const variant = JSON.parse(fs.readFileSync(file, "utf8"));
     assert.ok(valid(variant, schema), file);
@@ -97,6 +104,8 @@ test("the schema and the loader agree", () => {
     "wrong target": layer({ type: "attach", asset: "snorkel", target: "name.initial" }),
     "extra layer option": layer({ type: "particles", kind: "snow", href: "x" }),
     "bad colour": layer({ type: "glow", target: "name.initial", color: { dark: "red", light: "#000000" } }),
+    "two effects on the letter": { ...good(), layers: [{ type: "glow", target: "name.initial", color: { dark: "#000000", light: "#000000" } }, { type: "motion", target: "name.initial", kind: "fall" }] },
+    "the same effect twice": { ...good(), layers: [{ type: "motion", target: "name.initial", kind: "fall" }, { type: "motion", target: "name.initial", kind: "fall" }] },
     "unknown motion": layer({ type: "motion", target: "name.initial", kind: "spin" }),
   };
   for (const [why, variant] of Object.entries(broken)) {
@@ -111,6 +120,14 @@ test("folders without a pack.json are ignored; pack and scene names are checked"
   assert.throws(() => loadScenes(packs(good(), { pack: "My_Pack" })), /My_Pack/);
   assert.throws(() => loadScenes(packs({ ...good(), scene: "__proto__" }, { scene: "__proto__" })), /__proto__/);
   assert.equal(loadScenes(packs(good())).toString, undefined);
+});
+
+test("a file where the variants folder should be is explained", () => {
+  const directory = packs(good());
+  const variants = path.join(directory, "p", "scenes", "demo", "variants");
+  fs.rmSync(variants, { recursive: true });
+  fs.writeFileSync(variants, "");
+  assert.throws(() => loadScenes(directory), /^Error: Scene "demo" has no variant/);
 });
 
 test("the same variant in two packs names both files", () => {
